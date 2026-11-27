@@ -71,8 +71,11 @@ public enum TTS {
         } else {
             do {
                 modelType = try await ModelUtils.resolveModelType(repoID: repoID, hfToken: hfToken, cache: cache)
-            } catch let error as HTTPClientError where error.code == .responseError && error.statusCode == 404 {
+            // Keep the enum-case 404 match: our thirdparty/swift-huggingface fork has no HTTPClientError.code / .statusCode (upstream #414 needs swift-huggingface 1.0.1) // wangqi modified 2026-11-27
+            } catch {
                 // Some complete packages keep metadata beside their language model.
+                guard case let HTTPClientError.responseError(response, _) = error,
+                      response.statusCode == 404 else { throw error }
                 let client: HubClient
                 if let hfToken, !hfToken.isEmpty {
                     client = HubClient(host: HubClient.defaultHost, bearerToken: hfToken, cache: cache)
