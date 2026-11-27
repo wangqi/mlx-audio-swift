@@ -1,25 +1,26 @@
-# mlx-audio-swift: What's New (tag-20261030 → tag-20261113)
+# mlx-audio-swift: What's New (tag-20261113 → tag-20261127)
 
-Merged upstream `Blaizzy/mlx-audio-swift` `main` into our fork on 2026-11-13 (merge `36c146f`, of `cf095e0`).
-**43 upstream commits**. Three files conflicted, all resolved (§3). Two fork markers were dropped as moot.
+Merged upstream `Blaizzy/mlx-audio-swift` `main` into our fork on 2026-11-27 (merge `1d23e02`, of `c7755e2`).
+**17 upstream commits**, no conflicts. All 10 fork markers survived; one new marker was added (§3).
 
-| | tag-20261030 | tag-20261113 |
+| | tag-20261113 | tag-20261127 |
 |---|---|---|
-| Head | `d084891` | `36c146f` (merge of `cf095e0`) |
-| Diffstat, `Sources/` | | 122 files, +6332 / −958 |
-| Diffstat, `Tests/` | | 31 files, +2445 / −45 |
-| Dependency pins | mlx-swift ≥ 0.32.3 | **mlx-swift ≥ 0.33.0**, + `MLXFFT` product on MLXAudioSTT |
+| Head | `a24bad4` | `1d23e02` (merge of `c7755e2`) |
+| Diffstat, `Sources/` | | 36 files, about +2700 / −245 (two new model families are most of it) |
+| Diffstat, `Tests/` | | 7 files, +919 |
+| Package manifest | tools 6.2, macOS 14 / iOS 17 | **tools 6.3**, + tvOS 17 / visionOS 1; floors swift-transformers **1.4.0**, swift-huggingface **1.0.1** |
 
 Integration doc: `helper/docs/mlx-audio-swift.md`. Consumers: `libs/audio/mlxaudio/`, `libs/audio/voiceclone/mlx/`.
-Shipped model list: `helper/mlxaudio_model_test.json` (28 rows).
+Shipped model list: `config/{ios,macos}/mlxaudio_model_test.json` (29 rows each, same list).
 
-This range is mostly fixes to existing models. There are only two new model families: Maya-2 and ZONOS3-Mini.
-**#360 (`MaterializedArray`) is a source-breaking API change.** Every `refAudio:` argument, every
-`generate()` result and every `.audio` event is now an evaluated, immutable `MaterializedArray`, not a
-`sending MLXArray`. The app needed a 3-line fix (§2). **Eighteen commits change the output of a model we
-ship.** The biggest of these are Qwen3-TTS (#369 decoder sliding window, #371 ICL priming, #378 trim, #352
-speaker mel), the Mimi transformer window (#357), which changes PocketTTS cloning and every Mimi-based decode,
-and the shared mel frontend (#363) used by Qwen3-ASR, GLM-ASR and Voxtral Realtime.
+This range is mostly text-normalizer and long-text fixes to existing models, plus two new families: **Stable Audio 3**
+(text-to-sound-effects / music, #403 / #404) and **SOV-Transcribe-1** (a 26.6B MoE STT, #407). Neither is catalogued (§6).
+**One silent ship-blocker:** #414 rewrote the TTS 404 fallback in `TTSModel.swift` against swift-huggingface 1.0's
+`HTTPClientError.code` / `.statusCode`. Our `thirdparty/swift-huggingface` fork has neither, so the app's MLXAudioTTS
+target failed to compile (P5 Mac build, `TTSModel.swift:74`). The package's own `swift build` (P3) passed because it
+resolved the remote 1.0.1. Fixed in the fork by restoring the enum-case match (§2, §3). **Nine commits change the output
+of a model we ship** (marked below): Soprano (5 normalizer commits), PocketTTS / Phonon sentence splitting (2),
+Qwen3-TTS reference encoding (1) and Qwen3-ASR multi-chunk streaming (1).
 
 ---
 
@@ -30,30 +31,17 @@ watch those.
 
 | Commit / PR | What changed | Path affected | Reaches the app? |
 |---|---|---|---|
-| `87d0359` (#360), `b13c8ab` (#359) | **Adopt `MaterializedArray` (mlx-swift 0.33.0).** `SpeechGenerationModel.generate/generateStream(refAudio:)` take `MaterializedArray?`. `generate` returns `MaterializedArray`. `AudioGeneration` is `Sendable` and `.audio` carries `MaterializedArray` (with a `.audio(MLXArray)` factory). `loadAudioArray` returns `(Int, MaterializedArray)`. `DiarizationOutput`, `DeepFilterNetStreamingChunk`, `Qwen3TTSReferenceConditioning` and Chatterbox `DefaultConditioning` are now `Sendable` snapshots. **`MLXAudioCore/SendingBox.swift` deleted.** No numeric change. | `MLXAudioCore/*`, `MLXAudioTTS/Generation.swift`, 55 model files, `Sortformer`, `VADOutput` | **Yes, compile break**: fixed in the app (§2). |
-| `7def7fa` (#369) | Qwen3-TTS speech decoder now applies its 72-frame sliding window (`RotatingKVCache` + windowed mask). Before, it attended to the full history. Output changes past about 6 s of audio per call. **[SHIPPED OUTPUT]** | `Qwen3TTS/Qwen3TTSSpeechTokenizer.swift` | Yes: all 4 Qwen3-TTS rows, every voice |
-| `1e9c8ee` (#371) | Qwen3-TTS ICL streaming: the decoder is primed with the last 25 reference codes, so streamed audio starts with the reference as left context (same as non-streaming). Applies to the `conditioning:` path too. **[SHIPPED OUTPUT]** (cloned voices) | `Qwen3TTS/Qwen3TTS.swift`, `Qwen3TTSSpeechTokenizer.swift` | Yes: Qwen3 Base clone builds (`VoiceCloneMLXArtifact.qwen3`), Voice Design anchor |
-| `c8f59b8` (#378) | Qwen3-TTS keeps frames whose first codebook id is 0 when trimming decoded audio. Before, they were cut, which shortened the audio. **[SHIPPED OUTPUT]** | `Qwen3TTS.swift`, `Qwen3TTSSpeechTokenizer.swift` | Yes: all Qwen3-TTS rows |
-| `ff1427a` (#352) | Qwen3-TTS: the speaker-encoder mel now matches the reference (magnitude, Slaney scale, natural log, reflect pad). Also, `refAudio` without `refText` now injects the x-vector instead of being dropped. **[SHIPPED OUTPUT]** for new clone builds: `prepareReferenceConditioning` computes a different `speaker_embedding`. Saved `conditioning.safetensors` keep the old embedding. | `Qwen3TTS.swift`, `Qwen3TTSSpeakerEncoder.swift` | Yes: Voice Clone Qwen3 builds and Voice Design anchors made after the upgrade. The x-vector-only path is not used (the app always passes a transcript). |
-| `200ced1` (#357) | **Mimi transformer: attention is limited to its context window inside a multi-frame call.** Single-step calls keep `context` keys, not `context + 1`. Upstream measured PocketTTS voice-embedding error vs Python going from 31–52 % to about 2e-6 for 5–13 s clips. The dropped first word on cloning is fixed. **[SHIPPED OUTPUT]** | `MLXAudioCodecs/Mimi/Transformer.swift` | Yes: Pocket TTS (clone encode on every chunk, plus decode), Phonon 31m-en (Pocket decode), Marvis (Mimi codec), Qwen3-TTS encoder for references over 10 s |
-| `df2a254` (#368), `b79cfe4` (#367) | Mimi `resetState` also resets the down/upsample convs, so the previous clip's tail no longer leaks into the next. `encodeStep` returns no codes when no frame completes. Marvis throws `invalidRefAudio` for a reference shorter than one Mimi frame. **[SHIPPED OUTPUT]** (Marvis, first frames after a reset) | `Mimi/Mimi.swift`, `Marvis/MarvisTTSModel.swift` | Yes: Marvis default and cloned |
-| `4c363d4` (#363) | `computeMelSpectrogram` drops the last centred STFT frame, like `WhisperFeatureExtractor`. This changes the frame count and the max used by the −8 clamp. **[SHIPPED OUTPUT]** | `MLXAudioCore/DSP.swift` | Yes: Qwen3-ASR, GLM-ASR, Voxtral Realtime (also Qwen3 forced aligner). MOSS-Transcribe-Diarize does not use it. |
-| `cc3b2c0` (#355) | `loadAudioArray` averages the channels to mono instead of keeping channel 0 | `MLXAudioCore/AudioUtils.swift` | `MLXAudioSpeaker.loadReferenceAudio`. App references are mono `reference.wav`, so no change is expected. |
-| `afabf01` (#385) | Chatterbox Turbo keeps T3 in float16 (faster). `prepareInputEmbeddings` is split out. **[SHIPPED OUTPUT]** (numerics) | `Chatterbox/T3/T3GPT2Model.swift` | Yes: `mlx-audio-chatterbox-turbo-4bit` (`dtype: float16`) |
-| `c521abf` (#380), `e845040` (#356) | VoxCPM2 / shared DiT runs bf16 checkpoints in bf16 (masks, RoPE, time embeddings cast). Multi-character Chinese tokens are fed one character at a time. **[SHIPPED OUTPUT]** | `VoxCPM2/MiniCPM.swift`, `VoxCPM2Model.swift`, `VoxCPMDiT.swift` | Yes: `voxcpm2-4bit`, `voxcpm15-4bit` (bf16 non-quantized layers); Chinese text |
-| `1265304` (#384), `011287d` (#351) | Cohere Transcribe runs fp16 checkpoints in fp16. Streamed deltas now continue the text already sent, compared per Unicode scalar, so partial text no longer repeats on multi-byte or combining characters. **[SHIPPED OUTPUT]** (numerics; streamed partials) | `CohereTranscribe/*`, `STT/Shared/Tokenizer.swift` | Yes: `cohere-transcribe-4bit`. `.result` text unchanged except for numerics. |
-| `3b7a255` (#383) | Voxtral Realtime casts float32 weights to the checkpoint's half dtype. **[SHIPPED OUTPUT]** (numerics) | `VoxtralRealtime/VoxtralRealtime.swift` | Yes: `voxtral-realtime-4b-4bit` |
-| `2879cd5` (#377), `1edbcc1` (#358) | Soprano normalizer: decimals read as "N point M", ordinals read as ordinals, and the `\d[KMBT]` rule is word-bounded. **[SHIPPED OUTPUT]** for text with numbers | `Soprano/TextUtils.swift` | Yes: `soprano-1.1-80m-5bit` |
-| `5fd737c` (#365) | GLM-ASR transcribes audio over 30 s in chunks. Before, longer audio was truncated. **[SHIPPED OUTPUT]** (long audio) | `GLMASR/GLMASR.swift` | Yes: `glm-asr-nano-4bit` file transcription |
-| `3736445` (#374) | **Nemotron Unified** (`chunked_limited_with_rc`, buffered streaming, `NemotronASRBufferedEncoder`). `per_feature` normalisation uses valid frames only. A bare language code matches exactly one locale key (`de` → `de-DE`). `NemotronASRStreamSession.init` gains a defaulted `bufferedContext:`. | `NemotronASR/*` | Our row (`normalize: NA`, `chunked_limited`) takes the unchanged cache-aware path. Only the language resolution is new, and `MLXAudioASR` already passes dictionary codes. |
-| `e0de9e7` (#396) | Parakeet: a dense HF `ParakeetForTDT` export is detected by `encoder_config` + `durations` (was `ternary_modules`). Ternary fields are optional. | `Parakeet/ParakeetModel.swift`, `ParakeetRedux.swift` | Routing checked on the mirror configs: `parakeet-redux` still has both keys and stays Redux, while `parakeet-tdt-0.6b-v3` and `Phonon-2` have neither and stay NeMo. No change. |
-| `1c0520e` (#372) | **Maya-2 Native TTS** (Indic + English, Mimi codec + ECAPA speaker encoder from two other repos). `Qwen3Model.callAsFunction(inputEmbeddings:)` is split out (same graph). `EcapaSpeakerEncoder` is public. New resource `maya2_normalization_data.json`. | new `Maya2/*`, `Qwen3/Qwen3.swift`, `Codecs/EcapaTdnn/*`, `TTSModel.swift` | Qwen3.swift: Vyvo (`Qwen3Model`), identical output expected. Maya-2 is not catalogued (§6). |
-| `cf095e0` (#399) | **ZONOS3-Mini TTS** (LM + codec + speaker encoder, single repo) | new `Zonos3/*`, `TTSModel.swift` | No (§6) |
-| `8f371bd` (#366) | `MLXFFT` added to MLXAudioSTT's dependencies | `Package.swift` | Build only. Our fork `thirdparty/mlx-swift` exports `MLXFFT`. |
-| `0dda61b`, `abd0135`, `fb829f5` (#364, #362, #361) | Canary and FireRedASR2 decode long audio in chunks. Canary accepts language names. | `Canary/*`, `FireRedASR2/*` | No (not catalogued) |
-| `163fd1d`, `a699303`, `9d66d6f`, `6a898d6` (#379, #382, #381, #370) | Whisper fp16, MiMo-ASR embedding dtype, Voxtral TTS flow-head dtype, Voxtral TTS 25-frame streaming context | model folders | No |
-| `c758bf2`, `e1b473e` (#354, #353) | Kokoro / StyleTTS2 English G2P: accents folded, numbers read like misaki | `StyleTTS2/G2P/*` | No (the app's Kokoro is sherpa-onnx / Core AI, not MLXAudio) |
-| `9e26c1f`, `3518dd9`, `0e03fee`, `50f2edf`, `8e7bde5`, `4649f92`, `4b9ca01`, `5c4add0`, `927d4e3` | Confucius4 segments + `</s>`, IndexTTS / Zonos2 / MeloTTS / LongCat normalizers, Audio8 Realistic checkpoints, repo-move links | model folders | No |
+| `5435a6e` (#394), `9657518` (#408), `096fd9f` (#409), `2a67ab6` (#410), `c7755e2` (#415) | Soprano normalizer: times are expanded ("3:30"), phone numbers read digit by digit, dashes and curly quotes kept in the ASCII pass, `<=` / `>=` read as whole operators, accented letters keep their base letter instead of being dropped. **[SHIPPED OUTPUT]** for text with those characters | `Soprano/TextUtils.swift` | Yes: `mlx-audio-soprano-1.1-80m-5bit` |
+| `9a87d5b` (#400), `f21f580` (#406) | PocketTTS no longer ends a sentence at a period inside a number or word ("3.5", "e.g."), and curly apostrophes become `'` before tokenizing. **[SHIPPED OUTPUT]** (chunk boundaries, apostrophe words) | `PocketTTS/PocketTTSTextUtils.swift` | Yes: `mlx-audio-pocket-tts`, `mlx-audio-phonon-31m-en` (both load through PocketTTS) |
+| `5ba7b62` (#398) | Qwen3-TTS speech-tokenizer **encoder** uses rotate-half RoPE (`ropeTraditional: false`). New `TransformerConfig.ropeTraditional` in Mimi, default `true`, so every other Mimi user is unchanged. **[SHIPPED OUTPUT]** for reference-audio encoding | `Mimi/Transformer.swift`, `Qwen3TTS/Qwen3TTSSpeechTokenizer.swift` | Yes: Qwen3 voice clone / ICL (`VoiceCloneQwen3Builder`, `mlx-audio-qwen3-tts-1.7b-base-4bit`; any Qwen3 row given reference audio). Default voices and Marvis / Pocket / Phonon Mimi are unchanged. |
+| `d68c6fc` (#401) | Qwen3-ASR `generateStream` parses each chunk on its own: per-chunk language detection, chunk texts joined with `" "` (a `.token(" ")` is yielded between chunks), and the final `language` is the de-duplicated, comma-joined list (`"English,Chinese"`). **[SHIPPED OUTPUT]** for audio longer than one chunk | `Qwen3ASR/Qwen3ASR.swift` | Yes: `mlx-audio-qwen3-asr-0.6b-4bit` via `MLXAudioASR.transcribe` (`generateStream`). Spacing between chunks and the language label can change. |
+| `d409455` (#403) | **Stable Audio 3 small** (sfx / music, T5Gemma encoder + DiT + SAME-S decoder, 44.1 kHz stereo, up to 120 s). `TTS.loadModel` routes `stable_audio_3` / repo name `stable-audio-3`. Also: `generateSamplesStream` now **downmixes 2-channel output to mono**. | new `StableAudio3/*`, `TTSModel.swift`, `Generation.swift` | Downmix: `MLXAudioSpeaker` calls `generateSamplesStream`, but every shipped model emits mono (MOSS-TTS-Nano is already mixed by our patch), so no change expected. Model: no (§6). |
+| `aeff938` (#404) | **Stable Audio 3 medium** (up to 380 s) | `StableAudio3/*` | No (§6) |
+| `209e1cb` (#407) | **SOV-Transcribe-1** STT (Whisper large-v3 encoder + Gemma 4 26B-A4B MoE decoder, 7 European languages, up to 30 min). `STT.loadModel` routes `sovereignai_transcribe` / `sov_transcribe` / repo name `sov-transcribe`. | new `SOVTranscribe/*`, `MLXAudioSTT.swift` | No (§6) |
+| `ff174ab` (#414) | Dependency floors raised (swift-transformers 1.4.0, swift-huggingface 1.0.1), tools 6.3, tvOS / visionOS platforms. Warning fixes (`var` → `let`) in Nemotron, Voxtral, Voxtral Realtime, MiMo-ASR, Qwen2Audio, HiggsAudio3, MegaASR, Zonos3. **TTS 404 fallback rewritten with `HTTPClientError.code` / `.statusCode`.** | `Package.swift`, `TTSModel.swift`, model folders | **Yes, compile break** against our swift-huggingface fork: fixed in the fork (§2). The rest has no numeric effect. |
+| `58bb641` (#402) | Orpheus / LlamaTTS: long text is generated in segments (≤ 300 chars / 8 sentences, budget `max(1200, 80 × text tokens)`), SNAC decodes in 32-frame windows | `Llama/LlamaTTS.swift` | No: no Orpheus row (Vyvo is Qwen3-type) |
+| `644c04b` (#395) | BreezeTTS text encoder applies per-layer RoPE parameters | `BreezeTTS/*` | No |
+| `4d27e77` (#411), `cd0a5a5` (#413) | MeloTTS normalizer reads millions / billions and ordinals | `MeloTTS/MeloTTSText.swift` | No (MeloTTS not catalogued) |
 
 ---
 
@@ -61,155 +49,118 @@ watch those.
 
 | Symbol | Change | Our usage / fix |
 |---|---|---|
-| `SpeechGenerationModel.generate / generateStream / generateSamplesStream(refAudio:)` | `sending MLXArray?` → `MaterializedArray?` | **Broke** `MLXAudioSpeaker.chunkStream` `.reference` case (P5: `MLXAudioSpeaker.swift:574/578` "cannot convert value of type 'MLXArray' to expected argument type 'MaterializedArray'"). **Fix:** `MLXAudioSpeaker.loadReferenceAudio` returns `MaterializedArray?` (what `loadAudioArray` now returns), and `VoiceCloneMLXArtifact.reference(audio:)` holds a `MaterializedArray`. |
-| `Qwen3TTSModel.prepareReferenceConditioning(refAudio:refText:language:)` | `refAudio: MaterializedArray` | **Broke** `VoiceCloneQwen3Builder.encode`. **Fix:** `MLXArray(resampled).materialized()`. Also fixed in the Mac prototype `testcases/audio/prototype/qwen3_voice_consistency/.../Probe.swift`, which is not an app target. |
-| `generate(...)` return, `AudioGeneration.audio` | `MaterializedArray` (an `MLXArray` subclass) | `.asArray(Float.self)` unchanged. No fix needed. |
-| `loadAudioArray(from:sampleRate:)` | Returns `(Int, MaterializedArray)`; averages channels | Via `loadReferenceAudio` (above) |
-| `Qwen3TTSReferenceConditioning` | `Sendable`; stored fields are `MaterializedArray`; `init` still takes `MLXArray` | `readQwen3Conditioning` / `saveQwen3Conditioning` unchanged |
-| `DiarizationOutput` (`speakerProbs: MaterializedArray?`), `DeepFilterNetStreamingChunk` | `Sendable` snapshots | `MLXAudioDiarizer` reads `segments` / `numSpeakers`; `MLXAudioSTS` calls `enhance(MLXArray)`. Unchanged. |
-| `SendingBox` (package-internal) | Deleted | No app reference (grep of `libs/`, `apps/`, `testcases/`, `views/`, `ai/`: none) |
-| `NemotronASRStreamSession.init(..., bufferedContext:)` | New defaulted parameter | `LiveSessionDecoder(nemotron:)`: source-compatible |
-| `EcapaSpeakerEncoder`, `Qwen3Model.callAsFunction(inputEmbeddings:cache:)`, `Qwen3TTSModel.decodeChunk` (now internal, not private) | New / additive | Unused |
+| `TTS.loadModel(modelRepo:hfToken:cache:)` 404 fallback (internal) | Uses `HTTPClientError.code` / `.statusCode` (swift-huggingface ≥ 1.0) | **Broke the app build** (`TTSModel.swift:74:62` "value of type 'HTTPClientError' has no member 'code'", `:74:94` "... 'statusCode'"). **Fix (fork, marker 2026-11-27):** back to `catch` + `guard case let HTTPClientError.responseError(response, _) = error, response.statusCode == 404 else { throw error }`. Same semantics: only a 404 falls back to `model/config.json`, anything else is rethrown. Drop the marker once `thirdparty/swift-huggingface` is upgraded to 1.0.x. |
+| `TransformerConfig.init(..., ropeTraditional: Bool = true)` + `ropeTraditional` | New defaulted field | No app reference (app does not build Mimi configs). Source-compatible. |
+| `Qwen3ASRModel.generateStream` | Extra `.token(" ")` between chunks; `.result.language` may be a comma-joined list | `MLXAudioASR.transcribe` appends tokens only for progress and returns `.result`; `ASRResult.language` is passed through as metadata (`VideoAudioTranscriptHelper`, `MediaURLProcessor`), never parsed as a single code. No fix needed. |
+| `SpeechGenerationModel.generateSamplesStream` | Stereo `(frames, 2)` output averaged to mono | `MLXAudioSpeaker`: shipped models are mono. No fix needed. |
+| `StableAudio3Model`, `StableAudio3GenerationOptions`, `SOVTranscribeModel`, `SOVTranscribeConfig` / `AudioConfig` / `TextConfig`, `SOVTranscribeLanguageModel` | New | Unused. No name collides with an app type (grep of `libs/`, `apps/`, `views/`, `ai/`, `testcases/`: none). |
 
-No STT, VAD or STS signature the app calls changed. `STTGenerationModel.generateStream(audio: MLXArray, ...)`
-is unchanged. No app file imports both an `MLXAudio*` module and `MLXLMCommon` / `MLXLLM` / `MLXVLM`. The only
-new top-level public names are `EcapaSpeakerEncoder` and the reshaped `AudioGeneration`, so there is no new
-shared-name ambiguity. A side benefit: the app reuses one reference tensor across every chunk of an
-utterance. Under the old `sending` contract that was technically a reuse-after-transfer. It is now sanctioned.
+No public symbol was removed or re-typed. No STT, VAD, STS or voice-clone signature the app calls changed. No app file
+imports both an `MLXAudio*` module and `MLXLMCommon` / `MLXLLM` / `MLXVLM` (16 files import `MLXAudio*`; none of them).
+swift-transformers floor 1.4.0: our `thirdparty/swift-transformers` is already 1.4.0. Local package references ignore
+the floors, so only API use matters; the P5 log shows MLXAudioSTT (with SOV's `AutoTokenizer.from(modelFolder:)`)
+compiled clean, and the only errors were the two above.
 
 ---
 
 ## 3. Conflicts and fork patches
 
-| File | Resolution (P3) |
-|---|---|
-| `Audio8/Audio8Falcon.swift` | **Take upstream**, marker dropped. Upstream now writes `MLX.compile(shapeless:)` itself (#359), so the file is byte-identical to upstream. |
-| `Marvis/MarvisTTSModel.swift` | **Take upstream** for `generateStream` (`let task = Task {…}`, `onTermination = { task.cancel() }`). Our 2026-03-21 `generationTask` + `SendingBox` patch is moot: upstream added the same cancel-on-termination and made `refAudio` a Sendable `MaterializedArray`. Kept: FR/DE voices, folder-first Mimi codec, cosF32 filter + `.noUnusedKeys`. |
-| `MossTTSNano/MossTTSNanoModel.swift` | **Keep both.** Upstream still returns stereo and added `.materialized()`. Our stereo-to-mono mix is kept and `.materialized()` is applied to its result (marker 2026-05-04). |
+No conflicts (P3).
 
-Patch inventory: `d084891` 8 files / 12 markers → working tree **7 files / 10 markers**.
-- Dropped (2): Audio8Falcon ×1, Marvis `generationTask` ×1.
-- Kept, file untouched upstream: `ModelUtils` `?? true` (no manifest = complete), Phonon2Checkpoint ×2,
-  Phonon2Model ×1 (fermion-only config is not a container), MossTTSNano `LocalizedError` ×1.
-- Kept, file changed upstream: `TTSModel.swift` `gradium_phonon_tts` case (upstream still has only
-  `"pocket_tts", "phonon"`), Marvis ×3, MossTTSNano stereo→mono ×1.
+Patch inventory: `a24bad4` 7 files / 10 markers → working tree **7 files / 11 markers**.
+- Kept, file untouched upstream: `ModelUtils` `?? true` (no manifest = complete; the offline cache trap stays closed),
+  Phonon2Checkpoint ×2, Phonon2Model ×1 (fermion-only config is not a container), Marvis ×3 (FR/DE voices,
+  folder-first Mimi, cosF32 filter), MossTTSNano ×2 (stereo→mono + `.materialized()`, `LocalizedError`).
+- Kept, file changed upstream: `TTSModel.swift` `gradium_phonon_tts` case (upstream still has only `"pocket_tts", "phonon"`).
+- **New:** `TTSModel.swift` 404 fallback, enum-case match (§2). It goes away with a swift-huggingface 1.0.x upgrade.
+- Bypass check: no patched path is re-routed. The Mimi `ropeTraditional` default `true` keeps Marvis's folder-first
+  Mimi and the PocketTTS / Phonon Mimi on the Kyutai layout.
 
-**Offline invariant:** the only new hub fetches are in Maya-2 (`Mimi.fromPretrained(config.codecRepo)` and
-`EcapaSpeakerEncoder.fromPretrained(speakerEncoderRepo)`, two extra repos) and ZONOS3 (`resolveOrDownloadModel`,
-single repo, cache-first). Neither ships. **Adding Maya-2 would need folder-first patches for both, like
-Marvis.** No fetch was added to a shipped model.
+**Offline invariant:** the only new hub fetches are `StableAudio3Model.fromPretrained` and
+`SOVTranscribeModel.fromPretrained`: one repository each, cache-first, plus `fromModelDirectory`. No fetch was added
+to a shipped model.
 
-`helper/docs/mlx-audio-swift.md` §6: remove the Audio8Falcon and Marvis `generationTask` / `SendingBox` rows,
-and note that MossTTSNano now calls `.materialized()` after the mono mix.
+`helper/docs/mlx-audio-swift.md` §6: inventory 7 files / 11 markers. Add the `TTSModel.swift` 404-fallback row with
+its removal condition.
 
 ---
 
 ## 4. Dependencies
 
-- **mlx-swift floor 0.32.3 → 0.33.0** (`MaterializedArray`). Our fork `thirdparty/mlx-swift` is at 0.33.0 and
-  exports `MLXFFT` (`Package.swift:369`). No dependency move was needed (P4).
-- MLXAudioTTS resources gain `Maya2/maya2_normalization_data.json`. It goes into the existing
-  `MLXAudio_MLXAudioTTS.bundle`.
-- Floors unchanged: swift-transformers, swift-huggingface, zstd.
+- No dependency move (P4). Upstream raised the floors to swift-transformers 1.4.0 (our fork is at 1.4.0) and
+  swift-huggingface 1.0.1 (our fork is older; the one API it needed is patched around, §2). mlx-swift floor unchanged (0.33.0).
+- `swift-tools-version:6.3`: the P3 `swift build` and Xcode both accept it on this host.
+- New resources: `StableAudio3/README.md`, `SOVTranscribe/README.md` (excluded from the targets, no bundle change).
 
 ---
 
-## 5. Risk assessment: 7 risks (0 high, 4 medium, 3 low)
+## 5. Risk assessment: 5 risks (0 high, 2 medium, 3 low)
 
-### R1: Qwen3-TTS output changes (MEDIUM)
-**Problem:** #369 (72-frame window) changes every Qwen3 voice past about 6 s per call. #378 keeps frames that
-were trimmed. #371 changes the start of each streamed clone chunk. #357 changes the encoder for references over 10 s.
-All are intended fixes toward the Python reference. **Verify:** P10
-`./run_audio_tests.py --compare /Volumes/ssd2t/modeltests/reports/audio-20261113-163701.json`: the 4
-`mlx-audio-qwen3-tts-*` rows pass default and cloned passes, with ASR similarity ≥ P1. Then a voice sweep of the
-4 Qwen3 rows (§6.2). **Status:** P10.
+### R1: Fork build against our swift-huggingface (MEDIUM)
+**Problem:** #414 assumed swift-huggingface 1.0. The app build failed in MLXAudioTTS; the fix restores the old match.
+Another target could still use 1.0-only API once MLXAudioTTS compiles and the app consumers are reached.
+**Verify:** P5 rerun of the Mac app build (`/Volumes/ssd2t/modeltests/thirdparty-upgrade/run-20261127/mlx-audio/p5-build.sh`),
+`grep -E "error:|BUILD (SUCCEEDED|FAILED)"` on `p5-mac-build.log`, then the iOS build. **Status:** P5 rerun.
 
-### R2: Existing Qwen3 clone builds vs new builds (MEDIUM)
-**Problem:** #352 changed the speaker-encoder mel. A `conditioning.safetensors` built before the upgrade keeps
-its old x-vector and still loads (format unchanged), but a rebuild of the same clip now gives a different,
-reference-faithful embedding. Voice Design anchors work the same way. There is no format break and no
-migration. **Verify:** `VoiceCloneMLXArtifactTests` (round trip). P10 cloned pass for
-`mlx-audio-qwen3-tts-0.6b-4bit` / `1.7b-base-4bit`. On device: one existing Qwen3 build still speaks after the
-update. **Status:** P10 + device.
-
-### R3: Mimi-based TTS output changes (MEDIUM)
-**Problem:** #357 / #368 / #367 change Pocket TTS cloning (it re-encodes the clip through Mimi on every chunk,
-and the first word is no longer dropped), the Pocket / Phonon decode (window `context`, not `context+1`), and
-Marvis (reset leak; a reference under one frame now throws `invalidRefAudio`, which the app surfaces as an
-error). **Verify:** P10 `mlx-audio-pocket-tts` (default + cloned), `mlx-audio-phonon-31m-en`,
-`mlx-audio-marvis-tts-250m-4bit` (default + cloned) pass with similarity ≥ P1, plus a voice sweep of these 3
-rows. **Status:** P10.
-
-### R4: Shared mel frontend (MEDIUM)
-**Problem:** #363 drops one STFT frame and so shifts the −8 dB clamp's max for Qwen3-ASR, GLM-ASR and Voxtral
-Realtime. It matches Python and should not lower accuracy. **Verify:** P10 `mlx-audio-qwen3-asr-0.6b-4bit`,
-`mlx-audio-glm-asr-nano-4bit`, `mlx-audio-voxtral-realtime-4b-4bit` similarity ≥ P1 (0.909 / 1.0 / 1.0).
+### R2: Qwen3-TTS reference encoding (MEDIUM)
+**Problem:** #398 changes the speech-tokenizer encoder, so the codes computed from a reference clip move. That affects
+ICL cloning and new Voice Clone / Voice Design builds. Saved `conditioning.safetensors` keep their codes and still
+load (format unchanged). It is a fix toward the Python reference. **Verify:** P10 cloned pass for
+`mlx-audio-qwen3-tts-1.7b-base-4bit` (and `-0.6b-4bit`) with similarity ≥ P1; `VoiceCloneMLXArtifactTests`.
 **Status:** P10.
 
-### R5: Half-precision numerics (LOW)
-**Problem:** Chatterbox Turbo (#385), VoxCPM2 / 1.5 (#380), Cohere (#384) and Voxtral Realtime (#383) now run in
-the checkpoint's half dtype. They are faster but not bit-equal to P1. **Verify:** P10 the 5 rows pass, with
-cloned passes for Chatterbox and VoxCPM. **Status:** P10.
+### R3: Soprano and PocketTTS / Phonon text handling (LOW)
+**Problem:** #394 / #408 / #409 / #410 / #415 change what Soprano says for times, phone numbers, dashes, quotes,
+`<=` / `>=` and accented letters. #400 / #406 move PocketTTS chunk boundaries and fix curly apostrophes. All are
+improvements, but user-visible. **Verify:** P10 `mlx-audio-soprano-1.1-80m-5bit`, `mlx-audio-pocket-tts` (default +
+cloned), `mlx-audio-phonon-31m-en` pass with similarity ≥ P1. **Status:** P10.
 
-### R6: `MaterializedArray` evaluates eagerly (LOW)
-**Problem:** every `.audio` chunk and every `refAudio` is now `eval`ed and snapshotted when it is created.
-Streaming latency per chunk could rise slightly, and memory holds one more copy of each reference.
-**Verify:** P10 timings for the TTS rows stay within the usual spread of P1. P5 macOS build and the iOS build
-compile the §2 fix. **Status:** P5 rerun + P10.
+### R4: Qwen3-ASR long-audio text and language (LOW)
+**Problem:** #401 joins chunk texts with a space and reports a comma-joined language list for mixed audio. Short
+clips (one chunk) are unchanged. The language label is metadata only in the app. **Verify:** P10
+`mlx-audio-qwen3-asr-0.6b-4bit` similarity ≥ P1 (0.909); `MLXAudioASRStreamingContractTests`. **Status:** P10.
 
-### R7: Soprano / GLM-ASR / Cohere behaviour fixes (LOW)
-**Problem:** Soprano reads decimals and ordinals differently (#377, #358). GLM-ASR no longer truncates audio over
-30 s (#365). Cohere partials no longer repeat (#351). All are improvements, but they are user-visible.
-**Verify:** P10 `mlx-audio-soprano-1.1-80m-5bit`, `mlx-audio-glm-asr-nano-4bit`, `mlx-audio-cohere-transcribe-4bit`
-pass. `MLXAudioASRStreamingContractTests`. **Status:** P10.
+### R5: Mono downmix in `generateSamplesStream` (LOW)
+**Problem:** a 2-channel model output would now be averaged. Shipped models are mono, so nothing should change.
+**Verify:** P10 TTS rows pass with unchanged durations; `mlx-audio-moss-tts-nano-100m` (stereo source, mixed by our
+patch before this point) passes. **Status:** P10.
 
-Carried over, still open from 2026-10-30: STT streams run detached with no in-flight guard in
-`MLXAudioASR.transcribe` (§7).
-
-Shipped classes with **no** output change in this range: Parakeet TDT v3 / Redux / Phonon-2 (routing
-re-checked), Nemotron 3.5 streaming (cache-aware path unchanged), SenseVoice, Granite, MOSS-Transcribe-Diarize,
-Sortformer and DeepFilterNet (`MaterializedArray` only), Silero / Smart-Turn VAD, MOSS-TTS-Nano
-(`.materialized()` only), and Vyvo (`Qwen3Model` refactor, same graph).
+Shipped classes with **no** output change in this range: Marvis, Qwen3-TTS default voices (decoder untouched),
+Chatterbox Turbo, VoxCPM2 / 1.5, Vyvo, MOSS-TTS-Nano, Parakeet TDT v3 / Redux / Phonon-2, Nemotron 3.5 and
+Nemotron Unified (`let` only), GLM-ASR, Cohere, Voxtral Realtime (`let` only), SenseVoice, Granite,
+MOSS-Transcribe-Diarize, Sortformer, DeepFilterNet, Silero / Smart-Turn VAD.
 
 ---
 
-## 6. New models evaluated for the catalogue (2026-11-13)
+## 6. New models evaluated for the catalogue (2026-11-27)
 
-Sizes are HF tree sums (HF API, 2026-11-13). Limits: TTS / STS / VAD / diarization ≤ 1000 MB, STT ≤ 700 MB.
+Sizes are HF tree sums (HF API, 2026-11-27). iOS limits: TTS ≤ 1000 MB, STT ≤ 700 MB, runtime ≤ 6 GB. Mac-only
+rows (rule of 2026-11-27): estimated runtime target ≤ 10 GB, ceiling ≤ 16 GB.
 
 | Model | Repo size | Outcome | Reason |
 |---|---|---|---|
-| **Nemotron Unified 0.6B 4-bit** (`mlx-community/nemotron-labs-unified-asr-0.6b-4bit`) | **473 MB** (`model.safetensors` 472, `config.json`, `tokenizer.model`, `vocab.txt`) | **Add** | STT, 25 European languages, `model_type: nemotron_asr` (existing dispatch, no new app code). Single repo, no second fetch. Licence OpenMDW-1.1 (permissive, redistribution allowed with the licence file, `LICENSE.md` is in the repo). Not a duplicate: a different base from the shipped Nemotron 3.5 streaming. It streams **buffered** (`chunked_limited_with_rc`): `MLXAudioASR` live mode reaches it through `LiveSessionDecoder` → `NemotronASRStreamSession`, which handles buffered checkpoints. P8 must prove both batch and live. 8-bit (744 MB) is over the limit. |
-| Maya-2 Native (`maya-research/maya2-native`; community `aruntemme/maya2-native-mlx-8bit`) | 5056 MB bf16 / 3326 MB 8-bit; plus `kyutai/mimi` 385 MB and `speechbrain/spkrec-ecapa-voxceleb` 89 MB | **Reject** | Over 1000 MB, with no 4-bit MLX checkpoint. It would also need two folder-first offline patches (Mimi codec, ECAPA encoder). Apache-2.0. |
-| ZONOS3-Mini (`mlx-community/ZONOS3-Mini`, `-swift-ptq`) | 1409 MB / 1276 MB | **Reject** | Over 1000 MB. Apache-2.0. Original `Zyphra/ZONOS3-Mini` is 30.7 GB. |
-| Parakeet Ultra (`moondream/parakeet-ultra`; MLX fp16 `beshkenadze/parakeet-ultra-mlx-fp16`, `selcukkubur/parakeet-ultra-mlx`) | 1257 / 1255 MB | **Reject** | Over 700 MB (STT), with no quantized MLX checkpoint. CC-BY-4.0. Loadable after #396. |
-| Orukeet (`oruk/orukeet`; `itsreidar/orukeet-mlx`) | 11837 / 1255 MB | **Reject** | Over 700 MB. CC-BY-SA-4.0. |
-| Nemotron Unified 8-bit / bf16 | 744 / 1254 MB | **Reject** | Over 700 MB (the 4-bit is added) |
+| Stable Audio 3 small sfx / music (`mlx-community/stable-audio-3-small-sfx`, `-small-music`) | **3492 MB** each (DiT + decoder `model.safetensors` 2270, `t5gemma-b-b-ul2/` 1183, tokenizer 38) | **Reject** | Not speech: it makes sound effects / music from a prompt, stereo 44.1 kHz. The app's only MLXAudio TTS consumer (`MLXAudioSpeaker`) speaks text with voices; through `TTS.loadModel` it would always render 30 s of sound for the text. Over the iOS limits. It would fit a Mac (about 4-5 GB runtime) but needs a new consumer: a local music / SFX provider in Media Studio (§7). Licence: Stability AI Community License (registered 2026-10-07; LICENSE + NOTICE + "Powered by Stability AI" obligations) and the Gemma Terms for T5Gemma. |
+| Stable Audio 3 medium (`mlx-community/stable-audio-3-medium`) | **5833 MB** (`model.safetensors` 4611, T5Gemma 1183) | **Reject** | Same reason; Mac-only runtime about 7-8 GB, up to 380 s. Same licences. |
+| SOV-Transcribe-1 4-bit (`nativ-community/SOV-Transcribe-1-4bit`) | **15583 MB** (3 shards) | **Reject (eligible only on large Macs; user decision)** | STT, English / French / German / Spanish / Italian / Portuguese / Dutch, instruction-driven, up to 30 min. It fits the existing dispatch with no app code (`MLXAudioASR.makeSTTModel` → `STT.loadModel`, repo-name match `sov-transcribe`, `fromPretrained` takes our `HubCache`), so a mirror folder name must keep `sov-transcribe`. Apache-2.0. Upstream measures a **16 GB peak**: over the 10 GB Mac target, at the 16 GB ceiling, so not a 16 GB Mac model. |
+| SOV-Transcribe-1 8-bit / BF16 | 28.2 / 53.3 GB | **Reject** | Over the 16 GB Mac ceiling |
 
-Families fixed in this range but already rejected on size on 2026-10-30, still over the limit: Confucius4,
-Audio8 (incl. nativ-community Realistic), Voxtral TTS, IndexTTS, LongCat, MeloTTS (frontend mirroring),
-Canary / FireRedASR2 / Whisper / MiMo-ASR (no rows).
+Not evaluated as rows: the `aufklarer/Stable-Audio-3-DiT-*-MLX-4bit` / `-8bit` repos are a third-party layout, not
+the `mlx-community` one the Swift loader reads; GGUF / ONNX / MNN exports are for other engines.
 
 ### 6.1 Voices of Add candidates
-Nemotron Unified is STT, so it has no voices.
+None added.
 
 ### 6.2 Voice coverage (§4a): shipped TTS rows the range touched
-`git diff --stat d084891..tag-20261113 -- Sources/MLXAudioTTS Sources/MLXAudioCodecs`: **no voice file, voice
-enum, speaker table or prompt folder changed** (the Marvis `Voice` enum, Qwen3 `spk_id`, Pocket / Phonon voice
-packs and Soprano are all untouched). Model code changed for these rows. Sweep them, because every voice's
-audio moves:
+No voice file, voice enum, speaker table or prompt folder changed. Model code changed for these rows:
 
 | Row | Why |
 |---|---|
-| `mlx-audio-qwen3-tts-custom-0.6b`, `-0.6b-4bit`, `-1.7b-base-4bit`, `-1.7b-voicedesign-4bit` | #369 / #378 decoder, #371 / #352 clone |
-| `mlx-audio-pocket-tts`, `mlx-audio-phonon-31m-en` | #357 Mimi transformer window |
-| `mlx-audio-marvis-tts-250m-4bit` | #357 / #368 / #367 Mimi |
-| `mlx-audio-chatterbox-turbo-4bit` | #385 fp16 T3 (no voice list; default + clone pass) |
-| `mlx-audio-voxcpm2-4bit`, `mlx-audio-voxcpm15-4bit` | #380 bf16 (no voice list; default + clone pass) |
-| `mlx-audio-soprano-1.1-80m-5bit` | #377 / #358 normalizer only (single voice) |
+| `mlx-audio-soprano-1.1-80m-5bit` | #394 / #408 / #409 / #410 / #415 normalizer (single voice) |
+| `mlx-audio-pocket-tts`, `mlx-audio-phonon-31m-en` | #400 / #406 sentence split and apostrophes (text only, every voice the same way) |
+| `mlx-audio-qwen3-tts-1.7b-base-4bit` (and any Qwen3 row with a reference) | #398 encoder RoPE (clone path only, no voice list change) |
 
-Not touched beyond `MaterializedArray`: `mlx-audio-vyvo-tts-en-4bit` (Qwen3.swift refactor, same graph),
-`mlx-audio-moss-tts-nano-100m`.
+A voice sweep is optional: the changes are text-frontend or reference-encode only, so the P10 default + cloned passes
+cover them.
 
 ---
 
@@ -217,31 +168,18 @@ Not touched beyond `MaterializedArray`: `mlx-audio-vyvo-tts-en-4bit` (Qwen3.swif
 
 | Upstream feature | Consumer that would use it | Value |
 |---|---|---|
-| Nemotron Unified buffered streaming (#374): `NemotronASRBufferedContext.forLatency` / `bufferedContext:` | `MLXAudioASR` live mode | A latency setting for the new row. Today it uses the model default (320 ms layout). |
-| Nemotron bare-code language match (#374) | `MLXAudioASR` Nemotron language resolver | The app's own name → code mapping could rely on it for `de` → `de-DE`. Keep ours: it also maps English names. |
-| `MaterializedArray` `Sendable` results (#360) | `MLXAudioSpeaker` | The reference tensor and Qwen3 conditioning can be cached across utterances and actors without copies. |
-| Canary language names (#361), long-audio chunking for Canary / FireRed (#364, #362) | ASR catalogue | Only if a Canary / FireRed row under 700 MB appears |
+| Stable Audio 3 small / medium (#403 / #404), `StableAudio3GenerationOptions` (duration, steps, seed, cfg, negative prompt) | A new Mac local music / SFX provider in Media Studio (`libs/medias/`), params declared in `media_setting_*` | Offline sound effects and music on the Mac. Needs a new wrapper, provider wiring and the Stability attribution UI. |
+| SOV-Transcribe-1 instruction prompt and `hotwords` | `MLXAudioASR` (only if a large-Mac row is approved) | Domain vocabulary and punctuation control in long transcripts |
+| Qwen3-ASR per-chunk language (#401) | `MLXAudioASR` / transcript metadata | Mixed-language recordings could report every language they contain; today the label is passed through as is |
+| Orpheus segmented long-text generation (#402) | `MLXAudioSpeaker`, if an Orpheus row is ever added | Long paragraphs no longer stop at 1200 tokens |
+| swift-huggingface 1.0.x upgrade | `thirdparty/swift-huggingface` | Removes the new `TTSModel.swift` marker |
 | STT in-flight guard (open since 2026-10-30) | `MLXAudioASR.transcribe` | One generation per model; await the detached stream on cancel before `unloadModel` clears the cache |
 
 ---
 
 ## 8. Verification
 
-- P1 baseline (macOS test host, slot 9, built against mlx-swift-lm 20261113): **28 passed / 0 failed / 0 skipped of 28** (`audio-20261113-163701`).
-- P5: macOS app build failed once (upstream #360 `MaterializedArray` in `MLXAudioSpeaker` / `VoiceCloneMLXBuilders`); fixed, green.
-- P10 audio sweep: **29 passed / 0 failed / 0 skipped** (`audio-20261113-170754`), no REGRESSED; new row `mlx-audio-nemotron-unified-asr-0.6b-4bit` PASS (similarity 0.909).
-- macOS host suites: `MLXAudioASRStreamingContractTests` first FAILED on the new row (language `English` vs `en`; not live). Fixed in the app
-  (`nemotronPromptKey` maps an English name to its ISO code; `LiveSessionDecoder` accepts upstream's buffered Nemotron branch); re-run: 28 tests,
-  0 failures, the row streams live (final similarity 0.91). `MLXAudioASRLanguageTests`, `MLXAudioVoiceCoverageTests`, `MLXAudioCatalogueSchemaTests` pass.
-  `MLXAudioSTSTests` 2 skips: DeepFilterNet not installed on this Mac (standing).
-- iOS simulator: build + MLXAudioCatalogueSchema, VoiceCoverage, VoiceCloneEngineCatalog, ReferenceAudio, VoiceCloneMLXArtifact, VoiceDesignAnchorWiring,
-  ASRStreamingContract, STS, STTDispatch pass (MLX loads skip on the simulator).
-- Voice sweeps (§4a, `/Volumes/ssd2t/modeltests/voice_sweep/2026-11-13/`): Pocket TTS 8/8, Phonon 31M 38/38, Qwen3 CustomVoice 9/9, Marvis en 2/2,
-  de 1/1, **fr 0/1** (`conversational_fr` 1/3 takes: 0.71, 1.00, 0.80; it passed only at 2/3 on 11-07). `conversational_fr` was dropped from the row
-  and recorded in `MLXAudioVoiceCoverageTests.excluded`; it had not reached prod.
-
-## Catalogue outcome
-- **Added** `mlx-audio-nemotron-unified-asr-0.6b-4bit` (all four tiers, byte-identical; mirror `flyingfishinwater/mlxaudiomodels/nemotron-labs-unified-asr-0.6b-4bit`,
-  commit dd62e5c; licence file `data/license_openmdw_1_1.txt`).
-- Rejected: Maya-2 (3.3-5 GB, no 4-bit, fetches two extra repos), ZONOS3-Mini (1.3-1.4 GB), Parakeet Ultra / Orukeet (~1.25 GB, over the 700 MB ASR limit),
-  Nemotron Unified 8-bit / bf16 (744 / 1254 MB; the 4-bit covers it).
+- P1 baseline: see the run directory `/Volumes/ssd2t/modeltests/thirdparty-upgrade/run-20261127/mlx-audio/` (`p1-audio.log`).
+- P3: patch audit 10 / 10 markers intact; `swift build` of the package: `Build complete! (37.56 secs.)` (resolved the remote swift-huggingface 1.0.1).
+- P5 Mac app build, first run: **failed**, 2 errors in `MLXAudioTTS/TTSModel.swift:74` (§2). Fixed in the fork; rerun pending.
+- P10 audio sweep, macOS host suites, iOS build: pending.
