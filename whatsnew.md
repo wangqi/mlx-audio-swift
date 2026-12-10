@@ -71,18 +71,18 @@ No dependency move. mlx-swift, swift-transformers and swift-huggingface floors u
 
 ### R1: Fork build (LOW)
 **Problem:** ~1500 new lines in MLXAudioSTT compile against our local mlx-swift / swift-transformers forks, not upstream's pins.
-**Verify:** P5 macOS app build (`p5-macbuild.log`), then the iOS build in P10. **Status:** P5 running at time of writing.
+**Verify:** P5 macOS app build (`p5-macbuild.log`), then the iOS build in P10. **Status:** verified (macOS and iOS app builds succeeded).
 
 ### R2: Cohere v1 dispatch by name (LOW)
 **Problem:** `inferModelType` now sends any `cohere` repo whose name contains `transcribe-2` to v2. Our shipped v1 rows
 (`cohere-transcribe-03-2026-mlx-4bit`, `cohere-transcribe-4bit`) do not match, and the app bypasses `inferModelType` for
 `cohere` anyway. A future v1 repo named e.g. `cohere-transcribe-2026...` would match `transcribe-2` if the app ever routed
 it through `STT.loadModel`.
-**Verify:** P10 `./run_audio_tests.py --compare` on `mlx-audio-cohere-transcribe-4bit` (engine_class stays `CohereTranscribeModel`). **Status:** P10 pending.
+**Verify:** P10 `./run_audio_tests.py --compare` on `mlx-audio-cohere-transcribe-4bit` (engine_class stays `CohereTranscribeModel`). **Status:** verified in P10 (29 passed / 0 failed / 0 skipped, identical to the baseline).
 
 ### R3: No shipped-output change (LOW)
 **Problem:** the claim "no shipped model's output changed" rests on the diff (only new files, a verbatim move in an
-uncatalogued TTS family, CLI and CI). **Verify:** P10 compare against the P1 baseline: 29 / 29 expected unchanged. **Status:** P10 pending.
+uncatalogued TTS family, CLI and CI). **Verify:** P10 compare against the P1 baseline: 29 / 29 expected unchanged. **Status:** verified in P10 (29 passed / 0 failed / 0 skipped, identical to the baseline).
 
 ## 6. New models evaluated for the catalogue (2026-12-09)
 
@@ -115,4 +115,6 @@ dictation buffers until stop (no `StreamingInferenceSession` support); (4) mirro
 
 - P1 baseline: `audio-20261209-230321` (`/Volumes/ssd2t/modeltests/reports/audio-20261209-230321.md`): **29 passed, 0 failed, 0 skipped** (29 models; iOS and macOS catalogues identical).
 - P3: patch audit 11 / 11 markers intact; package `swift build` not run in P3 (cold build over the time limit).
-- **P10: pending** — P5 macOS app build result, `run_audio_tests.py --compare` against the P1 report, `MLXAudioCatalogueSchemaTests`, iOS build.
+- **P5:** `AIAssistantMac` build succeeded (slot 9, local-package overrides).
+- **P10:** `run_audio_tests.py --compare audio-20261209-230321.json` -> 29 passed / 0 failed / 0 skipped (29 models), "identical to the previous run" (report `audio-20261209-232438`). iOS and macOS catalogues are byte-identical, so one sweep covers both.
+- `MLXAudioCatalogueSchemaTests`: all passed. iOS app build (`run_tests.sh --build`, slot 9): succeeded.
