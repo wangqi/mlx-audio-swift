@@ -1,207 +1,2486 @@
-commit 1d23e02189deb1a2b8ce166ece48a68a1f6792f3
-Merge: a24bad4 c7755e2
+commit a319849dfa577ef1c5352eac54b74da44495f24c
+Merge: b81c33c ea001a1
 Author: wangqi <wang.qi@qikuyx.com>
-Date:   Fri Nov 27 16:21:05 2026 -0500
+Date:   Wed Dec 9 23:05:00 2026 -0500
 
-    [Upgrade] Merge upstream main into main
+    [Upgrade] Merge upstream ea001a1 (Cohere Transcribe 2 STT) into main
 
-commit c7755e2504181a771941bb6f9f26ea79b3cdfce3
-Author: Tolga Unal <115488770+unaltolga@users.noreply.github.com>
-Date:   Fri Nov 20 12:53:36 2026 -0500
+commit ea001a1087a813abd1d73d7267fb9f807bddb319
+Author: wang2 <134143178+fatwang2@users.noreply.github.com>
+Date:   Wed Dec 9 08:15:51 2026 +0800
 
-    Keep the base letter of accented letters in the Soprano normalizer (#415)
+    Add Cohere Transcribe 2 STT (cohere_asr_v2) (#425)
     
-    convertToASCII composed the text (NFC) before dropping non-ASCII scalars, so an accented letter was dropped whole: "cafe" with an accent became "caf" and "naive" with a diaeresis "nave". Decomposing first (NFD) leaves the base letter once the combining mark is filtered out, as the Python port's NFKD does and as the Kokoro and MeloTTS normalizers already do.
-
-commit ff174ab2e961aa7516dedecf273be54c24b6426d
-Author: Lucas Newman <lucasnewman@me.com>
-Date:   Fri Nov 20 00:00:31 2026 +0100
-
-    Update package dependencies, fix warnings. (#414)
-
-commit cd0a5a594808ff649ae5cd50b3ecea41d71753e8
-Author: Tolga Unal <115488770+unaltolga@users.noreply.github.com>
-Date:   Thu Nov 19 10:50:03 2026 -0500
-
-    Expand ordinals in the MeloTTS normalizer (#413)
+    * Add Cohere Transcribe 2 STT (cohere_asr_v2)
     
-    The normalizer read the digits of an ordinal and left the suffix in place, so "21st" was read "twenty onest", "2nd" "twond" and "3rd" "threerd". Ordinals ending in st, nd, rd or th are now read as words ("twenty first", "second", "twelfth", "fortieth"), as the Python port does since Neywa-Labs/mlx-audio#1181.
-
-commit 096fd9f732cfdbddda102e38eed2f544c0e426fd
-Author: Tolga Unal <115488770+unaltolga@users.noreply.github.com>
-Date:   Wed Nov 18 11:19:38 2026 -0500
-
-    Keep dashes and curly quotes in the Soprano ASCII conversion (#409)
+    Cohere Transcribe 2 and its Nano variant are a new architecture, not a new
+    checkpoint of Cohere Transcribe 03-2026: the Conformer encoder uses RoPE and
+    RMSNorm, the decoder has grouped-query self-attention, and every attention
+    has q/k RMSNorm. This ports mlx-audio's Python cohere_asr_v2 to Swift as
+    CohereTranscribe2Model, loads the mlx-community checkpoints, and registers
+    cohere_asr_v2 with STT.loadModel.
     
-    convertToASCII dropped every character without an ASCII form, so an em dash ran the words around it together ("waitwhat") and a curly apostrophe turned "don't" into "dont". The six characters are mapped first, with the same table as the Python port (Neywa-Labs/mlx-audio#1187).
-
-commit 4d27e77070285fd3f75b8e29da4521889a68b08d
-Author: Tolga Unal <115488770+unaltolga@users.noreply.github.com>
-Date:   Wed Nov 18 11:15:39 2026 -0500
-
-    Read millions and billions in the MeloTTS normalizer (#411)
+    Audio over 35 s is cut at the quietest 0.1 s before each 35 s mark, as the
+    reference does. The word-timestamp heads are not loaded.
     
-    number(_:) stopped at thousands, so larger numbers repeated the word: "2,000,000" was read "two thousand thousand" and "3,000,000,000" "three thousand thousand thousand". It now steps through trillion, billion, million and thousand, as the Python port does since Neywa-Labs/mlx-audio#1200. Numbers below a million read as before.
-
-commit 2a67ab6a053a449f5264c50440543f9d44009a84
-Author: Tolga Unal <115488770+unaltolga@users.noreply.github.com>
-Date:   Tue Nov 17 10:59:04 2026 -0500
-
-    Read <= and >= as whole operators in the Soprano normalizer (#410)
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
     
-    expandSpecialCharacters replaced "<" and ">" before "=", so "x <= 5" was read "x less than equals five". The two operators are now expanded first, as in Soprano's reference normalizer and the Python port (Neywa-Labs/mlx-audio#1191).
-
-commit aeff9383c587470b0cdbd575c3008d230780eec7
-Author: ahuzmeza <32289581+ahuzmeza@users.noreply.github.com>
-Date:   Mon Nov 16 18:37:25 2026 +0200
-
-    Add Stable Audio 3 medium (#404)
-
-commit 96575189720f9f9ed902f5b919910f26331a1cd9
-Author: Tolga Unal <115488770+unaltolga@users.noreply.github.com>
-Date:   Mon Nov 16 11:15:40 2026 -0500
-
-    Read phone numbers digit by digit in the Soprano text normalizer (#408)
+    * Add Cohere Transcribe 2 word timestamps and transcript controls
     
-    cleanTextForSoprano had no phone number step, so "555-123-4567" was
-    read as three large numbers joined by hyphens. This adds the step from
-    Soprano's reference normalizer: a ten-digit phone number is read digit
-    by digit in groups of three, three and four.
-
-commit 209e1cb45498c5b7b4b96d417f9b15fe71d440f5
-Author: Lucas Newman <lucasnewman@me.com>
-Date:   Sat Nov 14 21:31:48 2026 +0100
-
-    Add SOV-Transcribe-1 STT model (#407)
+    * Match Cohere Transcribe 2 numerical output to Python
     
-    * Add SOV-Transcribe-1 STT model
+    * Fix Cohere transcription streaming, alignment, and input parity
     
-    Port Salesforce SOV-Transcribe-1 (Whisper large-v3 encoder, Gemma 4
-    26B-A4B MoE decoder) from Python mlx-audio. Load the nativ-community MLX
-    exports and map the official Transformers layout.
+    * Keep Cohere precision checks portable and print streamed transcripts once
     
-    * Reject SOV-Transcribe prompts that exhaust the context
+    * Use the reference Kaiser resampler for Cohere audio inputs
+    
+    * Make numerical CI references portable across GPUs
+    
+    * Account for measured cross-GPU rounding in Cohere frontend fixtures
     
     ---------
     
-    Co-authored-by: Marco Hillger <marco@seofood.de>
-
-commit f21f5803eb75ee3a3c2bb0a3d9776d09b5f67c0d
-Author: Tolga Unal <115488770+unaltolga@users.noreply.github.com>
-Date:   Sat Nov 14 13:08:12 2026 -0500
-
-    Replace curly apostrophes in the PocketTTS text prompt (#406)
-    
-    PocketTTS models never saw curly apostrophes in training, so a
-    contraction typed with one, like "wouldn’t", is misread. pocket-tts maps
-    them to plain apostrophes in every model config it ships. Do the same in
-    prepareTextPrompt, as the Python port does.
-
-commit 5435a6e93e4373a09a1516585a303fcaf9fadefd
-Author: Tolga Unal <115488770+unaltolga@users.noreply.github.com>
-Date:   Sat Nov 14 11:22:22 2026 -0500
-
-    Expand times in the Soprano text normalizer (#394)
-    
-    normalizeNumbers had no time step, and the special character step turns
-    ":" into ".", so "3:30" reached the model as "three.thirty". Add the
-    time step from Soprano's reference normalizer, as mlx-audio's Soprano
-    normalizer does (Neywa-Labs/mlx-audio#1132).
-
-commit 644c04b46f2df4e2c94ab07654eb2641f89deef0
-Author: ahuzmeza <32289581+ahuzmeza@users.noreply.github.com>
-Date:   Sat Nov 14 18:21:56 2026 +0200
-
-    BreezeTTS: apply the text encoder's per-layer RoPE parameters (#395)
-    
-    The text encoder hardcoded the RoPE base per layer type and never read
-    rope_parameters, so the checkpoint's linear scaling (factor 8 on the
-    full-attention layers) was ignored. Each layer now takes its rope_theta and,
-    for rope_type "linear", a scale of 1 / factor, as the reference does. Without
-    rope_parameters the old bases stay.
-
-commit 5ba7b62899ee1487b209023cbba6ce0c195dd644
-Author: Cain Norris <191811+norriscm@users.noreply.github.com>
-Date:   Sat Nov 14 11:21:26 2026 -0500
-
-    Qwen3-TTS: fix the speech-tokenizer encoder's RoPE layout (#398)
-    
-    The Qwen3 speech tokenizer's encoder (reference audio to codec codes) reuses the Mimi
-    transformer, which hard-codes interleaved RoPE for Kyutai's checkpoints. The Qwen3 tokenizer's
-    weights are in Hugging Face (rotate-half) layout, so the reference codes used for voice cloning
-    come out mostly wrong, because the encoder's attention rotates the wrong pairs of dimensions.
-    Add ropeTraditional to TransformerConfig (default true, existing users unchanged) and pass false
-    for the Qwen3 encoder, as Python mlx-audio does since Neywa-Labs/mlx-audio#407.
-    
     Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+    Co-authored-by: Prince Canuma <prince.gdt@gmail.com>
+    Co-authored-by: Lucas Newman <lucasnewman@me.com>
 
-commit 9a87d5b8a8ebd43e5233614c08b607f214202d7b
-Author: Tolga Unal <115488770+unaltolga@users.noreply.github.com>
-Date:   Sat Nov 14 11:16:24 2026 -0500
-
-    Don't end a PocketTTS sentence at a period inside a number or word (#400)
-
-commit d68c6fc44cd5cac7279931bec08c6b601b89a2a0
-Author: ahuzmeza <32289581+ahuzmeza@users.noreply.github.com>
-Date:   Sat Nov 14 18:15:57 2026 +0200
-
-    Qwen3-ASR: detect the language of each chunk when streaming (#401)
-    
-    generateStream kept the first chunk's detected language for the rest of
-    the audio. When the first chunk holds no speech the model answers "None",
-    so every later chunk was prompted with "language None", and on
-    Qwen3-ASR-1.7B-8bit whole chunks of speech came back empty. Each chunk
-    now detects its own language and is parsed on its own, as in generate.
-    The chunk texts are joined with a space, and the stream yields the same
-    space between chunks.
-
-commit 58bb6418b9040a1634f50f1d9a7395e9cc1c23e4
-Author: ahuzmeza <32289581+ahuzmeza@users.noreply.github.com>
-Date:   Sat Nov 14 18:14:56 2026 +0200
-
-    Orpheus: generate long text in segments with their own budget (#402)
-    
-    Orpheus stopped at 1200 tokens by default, about 14.6 s of audio, and a
-    long paragraph in one pass loses or invents its ending even with a
-    larger budget. Long text is now split at sentence ends into segments of
-    at most 300 characters and 8 sentences, falling back to clause
-    punctuation, then whitespace, for a sentence longer than that. Each
-    segment gets max(1200, 80 x its text tokens) unless the caller sets
-    maxTokens, and a warning is printed when a segment runs out before the
-    end of speech.
-    
-    SNAC now decodes in windows of 32 frames with 2 frames of context on
-    each side, which matches a whole decode and keeps memory flat on long
-    segments.
-    
-    With no voice set, the voice defaults to tara, as in the official
-    orpheus_tts package. Without one the model picked a new speaker for
-    each segment.
-
-commit d40945548497df896b2c803435dd0cf4ebbf8b87
-Author: ahuzmeza <32289581+ahuzmeza@users.noreply.github.com>
-Date:   Sat Nov 14 18:14:19 2026 +0200
-
-    Add Stable Audio 3 small (#403)
-    
-    * Add Stable Audio 3 small
-    
-    Text-to-audio for the sfx and music variants: T5Gemma encoder, DiT with
-    ping-pong sampling and the SAME-S decoder, stereo 44.1 kHz up to 120 s.
-    
-    It conforms to SpeechGenerationModel because the package has no
-    non-speech task type. TTS.loadModel routes it by repo name, so
-    inferModelType needs the entry.
-    
-    seconds_total was only trained on whole seconds, so a fractional
-    duration is rounded up for conditioning and the output is trimmed to
-    the requested length. to_local_embed runs on zeros in every layer
-    because it has a trained bias.
-    
-    The DiT, decoder and sampler follow Stability's MIT-licensed
-    optimized/mlx code, so the folder carries that LICENSE.
-    
-    The sample and PCM-buffer stream helpers build one-channel output, so
-    they now downmix stereo.
-    
-    * Note the Stable Audio 3 code license in the README instead of a LICENSE file
+diff --git a/.github/workflows/tests.yaml b/.github/workflows/tests.yaml
+index bcd4695..57762a7 100644
+--- a/.github/workflows/tests.yaml
++++ b/.github/workflows/tests.yaml
+@@ -36,8 +36,8 @@ jobs:
+           deriveddata-directory: ${{ env.DERIVED_DATA_PATH }}
+           sourcepackages-directory: ${{ env.SOURCE_PACKAGES_PATH }}
+           # A new key saves incremental build results; the prefix reuses compatible builds.
+-          key: deriveddata-v1-${{ steps.build-environment.outputs.key }}-${{ hashFiles('Package.swift', 'Package.resolved', '.github/workflows/tests.yaml') }}-${{ github.sha }}
+-          restore-keys: deriveddata-v1-${{ steps.build-environment.outputs.key }}-${{ hashFiles('Package.swift', 'Package.resolved', '.github/workflows/tests.yaml') }}-
++          key: deriveddata-v1-${{ steps.build-environment.outputs.key }}-${{ hashFiles('Package.swift', 'Package.resolved', 'Config/MLX.xcconfig', '.github/workflows/tests.yaml') }}-${{ github.sha }}
++          restore-keys: deriveddata-v1-${{ steps.build-environment.outputs.key }}-${{ hashFiles('Package.swift', 'Package.resolved', 'Config/MLX.xcconfig', '.github/workflows/tests.yaml') }}-
+           swiftpm-cache-key: sourcepackages-v1-${{ steps.build-environment.outputs.key }}-${{ hashFiles('Package.swift', 'Package.resolved') }}
+           # Source timestamps are restored by the action; include the test resources too.
+           restore-mtime-targets: |
+@@ -48,6 +48,7 @@ jobs:
+       - name: Build
+         run: >-
+           xcodebuild build-for-testing
++          -xcconfig Config/MLX.xcconfig
+           -scheme MLXAudio-Package
+           -destination 'platform=macOS'
+           -derivedDataPath "$DERIVED_DATA_PATH"
+@@ -57,10 +58,14 @@ jobs:
+           CODE_SIGNING_ALLOWED=NO
+           COMPILER_INDEX_STORE_ENABLE=NO
+       - name: Run tests
++        env:
++          # Match Python MLX's numerical-test mode across GPU generations.
++          TEST_RUNNER_MLX_ENABLE_TF32: '0'
+         # MLX tests share the GPU and allocate model weights. Run them sequentially
+         # to keep concurrent model allocations within the macOS runner's memory.
+         run: >-
+           xcodebuild test-without-building
++          -xcconfig Config/MLX.xcconfig
+           -scheme MLXAudio-Package
+           -destination 'platform=macOS'
+           -parallel-testing-enabled NO
+diff --git a/CONTRIBUTING.md b/CONTRIBUTING.md
+index 5026e8d..bf555ed 100644
+--- a/CONTRIBUTING.md
++++ b/CONTRIBUTING.md
+@@ -53,12 +53,14 @@ Then run the usual local checks:
+ 
+ ```bash
+ xcodebuild build-for-testing \
++  -xcconfig Config/MLX.xcconfig \
+   -scheme MLXAudio-Package \
+   -destination 'platform=macOS' \
+   MACOSX_DEPLOYMENT_TARGET=14.0 \
+   CODE_SIGNING_ALLOWED=NO
+ 
+-xcodebuild test-without-building \
++TEST_RUNNER_MLX_ENABLE_TF32=0 xcodebuild test-without-building \
++  -xcconfig Config/MLX.xcconfig \
+   -scheme MLXAudio-Package \
+   -destination 'platform=macOS' \
+   -skip-testing:'MLXAudioTests/SmokeTests' \
+@@ -66,6 +68,16 @@ xcodebuild test-without-building \
+   CODE_SIGNING_ALLOWED=NO
+ ```
+ 
++Use `-xcconfig Config/MLX.xcconfig` for CLI builds too. This disables Metal fast
++math for the entire build, including the `mlx-swift` dependency, to match Python
++MLX's arithmetic. SwiftPM target settings cannot configure a dependency's Metal
++compiler; an Xcode app consuming this package must apply the same settings to its
++dependency build (for example, pass this xcconfig to `xcodebuild`).
++
++Numerical tests disable TF32 through `TEST_RUNNER_MLX_ENABLE_TF32=0`, which Xcode
++forwards to the test process as `MLX_ENABLE_TF32=0`. This matches Python MLX's test
++runner and keeps frozen float32 references comparable across GPU generations.
++
+ ## Adding a New Model
+ 
+ See [ADDING_A_MODEL.md](ADDING_A_MODEL.md) for the short checklist.
+diff --git a/Config/MLX.xcconfig b/Config/MLX.xcconfig
+new file mode 100644
+index 0000000..f12c919
+--- /dev/null
++++ b/Config/MLX.xcconfig
+@@ -0,0 +1,5 @@
++// Match the precise Metal arithmetic used by Python MLX. Apply this configuration
++// to the entire Xcode build, including the mlx-swift Cmlx dependency target.
++MTL_FAST_MATH = NO
++MTL_MATH_MODE = SAFE
++MTL_MATH_FP32_FUNCTIONS = PRECISE
+diff --git a/Package.swift b/Package.swift
+index 400dab7..d40fb47 100644
+--- a/Package.swift
++++ b/Package.swift
+@@ -178,6 +178,7 @@ let package = Package(
+             path: "Sources/MLXAudioSTT",
+             exclude: [
+                 "Models/CohereTranscribe/README.md",
++                "Models/CohereTranscribe2/README.md",
+                 "Models/FireRedASR2/README.md",
+                 "Models/FunASRNano/README.md",
+                 "Models/GLMASR/README.md",
+diff --git a/README.md b/README.md
+index 128193e..99b4213 100644
+--- a/README.md
++++ b/README.md
+@@ -174,6 +174,7 @@ for try await event in model.generateStream(text: text, parameters: parameters)
+ | Voxtral Mini | [Voxtral Mini README](Sources/MLXAudioSTT/Models/Voxtral/README.md) | [mlx-community/Voxtral-Mini-3B-2507-bf16](https://huggingface.co/mlx-community/Voxtral-Mini-3B-2507-bf16) |
+ | Voxtral Realtime | [Voxtral README](Sources/MLXAudioSTT/Models/VoxtralRealtime/README.md) | [mlx-community/Voxtral-Mini-4B-Realtime-2602-fp16](https://huggingface.co/mlx-community/Voxtral-Mini-4B-Realtime-2602-fp16) |
+ | Cohere Transcribe | [Cohere Transcribe README](Sources/MLXAudioSTT/Models/CohereTranscribe/README.md) | [beshkenadze/cohere-transcribe-03-2026-mlx-fp16](https://huggingface.co/beshkenadze/cohere-transcribe-03-2026-mlx-fp16) |
++| Cohere Transcribe 2 | [Cohere Transcribe 2 README](Sources/MLXAudioSTT/Models/CohereTranscribe2/README.md) | [nativ-community/cohere-transcribe-2.0-8bit](https://huggingface.co/nativ-community/cohere-transcribe-2.0-8bit) |
+ | Parakeet | [Parakeet README](Sources/MLXAudioSTT/Models/Parakeet/README.md) | [mlx-community/parakeet-tdt-0.6b-v3](https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v3) |
+ | Parakeet Redux | [Parakeet README](Sources/MLXAudioSTT/Models/Parakeet/README.md) | [moondream/parakeet-redux](https://huggingface.co/moondream/parakeet-redux) |
+ | Parakeet Ultra | [Parakeet README](Sources/MLXAudioSTT/Models/Parakeet/README.md) | [moondream/parakeet-ultra](https://huggingface.co/moondream/parakeet-ultra) |
+diff --git a/Sources/MLXAudioCore/KaiserResampling.swift b/Sources/MLXAudioCore/KaiserResampling.swift
+new file mode 100644
+index 0000000..de4712b
+--- /dev/null
++++ b/Sources/MLXAudioCore/KaiserResampling.swift
+@@ -0,0 +1,42 @@
++// Copyright © 2023-2024 Prince Canuma and contributors (https://github.com/Blaizzy/mlx-audio)
++import Foundation
++
++/// Kaiser-best polyphase FIR, matching scipy.signal.resample_poly with
++/// edge extension and the reference's 64-zero, high-attenuation filter.
++package func kaiserResampleAudio(_ samples: [Float], from source: Int, to target: Int) -> [Float] {
++    guard source != target, !samples.isEmpty else { return samples }
++    func gcd(_ a: Int, _ b: Int) -> Int { b == 0 ? a : gcd(b, a % b) }
++    func i0(_ value: Double) -> Double {
++        var term = 1.0, sum = 1.0
++        for i in 1...80 {
++            term *= value * value / (4 * Double(i * i)); sum += term
++            if term < sum * 1e-16 { break }
++        }
++        return sum
++    }
++    let divisor = gcd(source, target), up = target / divisor, down = source / divisor
++    let half = 64 * max(up, down), cutoff = 0.9475937167399596 / Double(max(up, down)), beta = 14.769656459379492
++    let denominator = i0(beta)
++    var filter = (0...(2 * half)).map { i -> Double in
++        let offset = Double(i - half), argument = cutoff * offset
++        let sinc = argument == 0 ? 1 : sin(Double.pi * argument) / (Double.pi * argument)
++        let radius = offset / Double(half)
++        return cutoff * sinc * i0(beta * sqrt(max(0, 1 - radius * radius))) / denominator
++    }
++    let scale = Double(up) / filter.reduce(0, +)
++    for i in filter.indices { filter[i] *= scale }
++    let count = (samples.count * up + down - 1) / down
++    var output = [Float](repeating: 0, count: count)
++    for n in 0..<count {
++        let center = n * down + half
++        let first = Int(ceil(Double(center - 2 * half) / Double(up)))
++        let last = center / up
++        var value = 0.0
++        for k in first...last {
++            let tap = center - k * up
++            value += Double(samples[min(max(k, 0), samples.count - 1)]) * filter[tap]
++        }
++        output[n] = Float(value)
++    }
++    return output
++}
+diff --git a/Sources/MLXAudioSTT/MLXAudioSTT.swift b/Sources/MLXAudioSTT/MLXAudioSTT.swift
+index 64d9e42..1a51e00 100644
+--- a/Sources/MLXAudioSTT/MLXAudioSTT.swift
++++ b/Sources/MLXAudioSTT/MLXAudioSTT.swift
+@@ -119,6 +119,9 @@ public enum STT {
+         case "voxtral_realtime":
+             if let directory { return try VoxtralRealtimeModel.fromDirectory(directory) }
+             return try await VoxtralRealtimeModel.fromPretrained(modelRepo, cache: cache)
++        case "cohere_asr_v2":
++            if let directory { return try await CohereTranscribe2Model.fromModelDirectory(directory) }
++            return try await CohereTranscribe2Model.fromPretrained(modelRepo, hfToken: hfToken, cache: cache)
+         case "cohere_asr", "cohere":
+             if let directory { return try CohereTranscribeModel.fromDirectory(directory) }
+             return try await CohereTranscribeModel.fromPretrained(modelRepo, cache: cache)
+@@ -218,6 +221,9 @@ public enum STT {
+             return lower.contains("realtime") ? "voxtral_realtime" : "voxtral"
+         }
+         if lower.contains("cohere") {
++            if lower.contains("transcribe-2") || lower.contains("asr-v2") || lower.contains("asr_v2") {
++                return "cohere_asr_v2"
++            }
+             return "cohere_asr"
+         }
+         if lower.contains("parakeet") {
+diff --git a/Sources/MLXAudioSTT/Models/CohereTranscribe2/CohereTranscribe2Alignment.swift b/Sources/MLXAudioSTT/Models/CohereTranscribe2/CohereTranscribe2Alignment.swift
+new file mode 100644
+index 0000000..798d4a8
+--- /dev/null
++++ b/Sources/MLXAudioSTT/Models/CohereTranscribe2/CohereTranscribe2Alignment.swift
+@@ -0,0 +1,268 @@
++// Copyright © 2026 Neywa Labs Inc.
++// Adapted from the Apache-2.0 Cohere ASR v2 alignment implementation in MLX Audio.
++
++import Foundation
++import MLX
++import MLXNN
++import Tokenizers
++
++final class CohereTranscribe2BoundaryBlock: Module {
++    let norm: GroupNorm
++    let conv: Conv1d
++    @ModuleInfo(key: "pointwise_conv") var pointwiseConv: Conv1d
++
++    init(dimensions: Int, kernelSize: Int, dilation: Int) {
++        norm = GroupNorm(groupCount: 1, dimensions: dimensions, eps: 1e-5, pytorchCompatible: true)
++        conv = Conv1d(inputChannels: dimensions, outputChannels: dimensions, kernelSize: kernelSize,
++                      padding: dilation * (kernelSize / 2), dilation: dilation)
++        _pointwiseConv.wrappedValue = Conv1d(inputChannels: dimensions, outputChannels: dimensions, kernelSize: 1)
++    }
++
++    func callAsFunction(_ x: MLXArray) -> MLXArray {
++        x + pointwiseConv(gelu(conv(norm(x))))
++    }
++}
++
++final class CohereTranscribe2BoundaryHead: Module {
++    @ModuleInfo(key: "encoder_projection") var encoderProjection: Linear
++    @ParameterInfo(key: "subframe_embeddings") var subframeEmbeddings: MLXArray
++    @ModuleInfo(key: "mel_projection") var melProjection: Conv1d
++    let blocks: [CohereTranscribe2BoundaryBlock]
++    let classifier: Conv1d
++
++    init(_ config: CohereTranscribe2Config, alignment: CohereTranscribe2AlignmentConfig) {
++        let d = alignment.hiddenSize
++        _encoderProjection.wrappedValue = Linear(config.encoder.hiddenSize, d)
++        _subframeEmbeddings.wrappedValue = .zeros([config.encoder.subsamplingFactor, d])
++        _melProjection.wrappedValue = Conv1d(inputChannels: config.encoder.numMelBins, outputChannels: d,
++                                           kernelSize: 5, padding: 2)
++        blocks = alignment.dilations.map {
++            CohereTranscribe2BoundaryBlock(dimensions: d, kernelSize: alignment.kernelSize, dilation: $0)
++        }
++        classifier = Conv1d(inputChannels: d, outputChannels: 2, kernelSize: 1)
++    }
++
++    func callAsFunction(_ states: MLXArray, features: MLXArray) -> MLXArray {
++        var x = encoderProjection(states).expandedDimensions(axis: 2) + subframeEmbeddings
++        x = x.reshaped(x.dim(0), -1, x.dim(-1))
++        if x.dim(1) < features.dim(1) {
++            x = padded(x, widths: [.init(0), .init((0, features.dim(1) - x.dim(1))), .init(0)])
++        }
++        x = x[0..., ..<features.dim(1), 0...] + melProjection(features)
++        for block in blocks { x = block(x) }
++        return classifier(x)
++    }
++}
++
++struct CohereTranscribe2WordAligner {
++    let tokenizer: any Tokenizer
++    let vocabulary: [String: Int]
++
++    init(tokenizer: any Tokenizer, tokenizerJSON: Data) throws {
++        self.tokenizer = tokenizer
++        guard let json = try JSONSerialization.jsonObject(with: tokenizerJSON) as? [String: Any],
++              let model = json["model"] as? [String: Any], let vocab = model["vocab"] as? [String: Int]
++        else { throw STTError.invalidInput("Cohere alignment requires the checkpoint's BPE tokenizer") }
++        let added = json["added_tokens"] as? [[String: Any]] ?? []
++        let special = Set(added.filter { ($0["special"] as? Bool) == true }.compactMap { $0["content"] as? String })
++        let count = max(vocab.values.max() ?? -1, added.compactMap { $0["id"] as? Int }.max() ?? -1) + 1
++        var vocabulary = ["<unk>": 0]
++        for id in 0..<count {
++            guard let piece = tokenizer.convertIdToToken(id), !special.contains(piece) else { continue }
++            let normalized = Self.normalizePiece(piece)
++            if !normalized.isEmpty && vocabulary[normalized] == nil { vocabulary[normalized] = vocabulary.count }
++        }
++        self.vocabulary = vocabulary
++    }
++
++    static func normalizeText(_ text: String, keepSpaces: Bool = true, language: String? = nil) -> String {
++        let keepSpaces = keepSpaces && language != "zh" && language != "ja"
++        let scalars = Array(text.precomposedStringWithCompatibilityMapping.unicodeScalars)
++        var output = ""
++        var lastWasSpace = false
++        let punctuation: Set<Unicode.GeneralCategory> = [
++            .connectorPunctuation, .dashPunctuation, .openPunctuation, .closePunctuation,
++            .initialPunctuation, .finalPunctuation, .otherPunctuation,
++            .mathSymbol, .currencySymbol, .modifierSymbol, .otherSymbol,
++        ]
++        let controls: Set<Unicode.GeneralCategory> = [.control, .format, .surrogate, .privateUse, .unassigned]
++        for (index, scalar) in scalars.enumerated() {
++            if scalar.properties.isWhitespace {
++                if keepSpaces && !output.isEmpty && !lastWasSpace { output += " "; lastWasSpace = true }
++                continue
++            }
++            lastWasSpace = false
++            if controls.contains(scalar.properties.generalCategory) { continue }
++            if punctuation.contains(scalar.properties.generalCategory) {
++                let betweenDigits = index > 0 && index + 1 < scalars.count
++                    && [.decimal, .digit].contains(scalars[index - 1].properties.numericType)
++                    && [.decimal, .digit].contains(scalars[index + 1].properties.numericType)
++                if (scalar == "." || scalar == "٫") && (betweenDigits || !keepSpaces) { output += "." }
++                continue
++            }
++            output += String(scalar).folding(options: .caseInsensitive, locale: Locale(identifier: "en_US_POSIX"))
++        }
++        return output.trimmingCharacters(in: .whitespacesAndNewlines)
++    }
++
++    private static func fallbackByte(_ piece: String) -> UInt8? {
++        guard piece.utf8.count == 6, piece.hasPrefix("<0x"), piece.hasSuffix(">") else { return nil }
++        let digits = piece.dropFirst(3).dropLast()
++        guard digits.allSatisfy(\.isHexDigit) else { return nil }
++        return UInt8(digits, radix: 16)
++    }
++
++    static func normalizePiece(_ piece: String) -> String {
++        if fallbackByte(piece) != nil { return piece }
++        let prefix = piece.hasPrefix("▁") ? "▁" : ""
++        let body = normalizeText(String(piece.dropFirst(prefix.count)), keepSpaces: false)
++        return body.isEmpty ? "" : prefix + body
++    }
++
++    /// Full Viterbi CTC alignment. Ties prefer staying, then advancing one, then two states.
++    static func ctcSpans(logits: [Float], classes: Int, labels: [Int], blank: Int) throws -> [(Int, Int)] {
++        guard !labels.isEmpty else { return [] }
++        guard classes > 0, logits.count % classes == 0 else { throw STTError.invalidInput("Invalid CTC logits shape") }
++        let frames = logits.count / classes
++        let repeats = zip(labels, labels.dropFirst()).filter { $0 == $1 }.count
++        guard frames >= labels.count + repeats, blank >= 0, blank < classes,
++              labels.allSatisfy({ $0 >= 0 && $0 < classes && $0 != blank })
++        else { throw STTError.invalidInput("Not enough audio frames for the transcript's CTC labels") }
++        var targets = [Int](repeating: blank, count: labels.count * 2 + 1)
++        for (index, label) in labels.enumerated() { targets[index * 2 + 1] = label }
++        let states = targets.count
++        var previous = [Double](repeating: -.infinity, count: states)
++        previous[0] = Double(logits[blank]); previous[1] = Double(logits[labels[0]])
++        var back = [UInt8](repeating: 0, count: frames * states)
++        if frames > 1 {
++            for frame in 1..<frames {
++                var next = [Double](repeating: -.infinity, count: states)
++                for state in 0..<states {
++                    var best = previous[state]
++                    var step: UInt8 = 0
++                    if state > 0 && previous[state - 1] > best { best = previous[state - 1]; step = 1 }
++                    if state > 1 && targets[state] != blank && targets[state] != targets[state - 2]
++                        && previous[state - 2] > best { best = previous[state - 2]; step = 2 }
++                    back[frame * states + state] = step
++                    next[state] = best + Double(logits[frame * classes + targets[state]])
++                }
++                previous = next
++            }
++        }
++        var state = previous[states - 1] >= previous[states - 2] ? states - 1 : states - 2
++        guard previous[state].isFinite else { throw STTError.invalidInput("No feasible CTC alignment") }
++        var spans = [(Int, Int)](repeating: (frames, 0), count: labels.count)
++        for frame in stride(from: frames - 1, through: 0, by: -1) {
++            if state % 2 == 1 {
++                let label = state / 2
++                spans[label].0 = min(spans[label].0, frame)
++                spans[label].1 = max(spans[label].1, frame + 1)
++            }
++            if frame > 0 { state -= Int(back[frame * states + state]) }
++        }
++        return spans
++    }
++
++    /// Refine CTC anchors with the boundary head, preserving ordered, non-overlapping words.
++    static func placeBoundaries(startScores: [Double], endScores: [Double], anchors: [(Int, Int)],
++                                window: Int = 48, penalty: Double = 0.05, minDuration: Int = 6) throws -> [(Int, Int)] {
++        guard !anchors.isEmpty else { return [] }
++        guard !startScores.isEmpty, startScores.count == endScores.count else {
++            throw STTError.invalidInput("Invalid word boundary scores")
++        }
++        var previous: [Double] = []
++        var previousLow = 0
++        var lows: [Int] = []
++        var pointers: [[Int]] = []
++        for boundary in 0..<(anchors.count * 2) {
++            let anchor = boundary % 2 == 0 ? anchors[boundary / 2].0 : anchors[boundary / 2].1
++            let low = max(0, anchor - window), high = min(startScores.count - 1, anchor + window)
++            guard low <= high else { throw STTError.invalidInput("No feasible word boundary alignment") }
++            var best = previous
++            var bestIndex = Array(previous.indices)
++            if previous.count > 1 {
++                for index in 1..<previous.count {
++                    if previous[index] < best[index - 1] { best[index] = best[index - 1]; bestIndex[index] = bestIndex[index - 1] }
++                }
++            }
++            var values: [Double] = [], back: [Int] = []
++            let gap = boundary % 2 == 1 ? minDuration : 0
++            for position in low...high {
++                let score = (boundary % 2 == 0 ? startScores[position] : endScores[position])
++                    - penalty * Double(abs(position - anchor))
++                if previous.isEmpty { values.append(score); back.append(0); continue }
++                let latest = min(position - gap - previousLow, previous.count - 1)
++                values.append(latest >= 0 ? score + best[latest] : -.infinity)
++                back.append(latest >= 0 ? previousLow + bestIndex[latest] : 0)
++            }
++            guard values.contains(where: \.isFinite) else { throw STTError.invalidInput("No feasible word boundary alignment") }
++            previous = values; previousLow = low; lows.append(low); pointers.append(back)
++        }
++        var position = previousLow + previous.firstIndex(of: previous.max()!)!
++        var path = [position]
++        for boundary in stride(from: pointers.count - 1, through: 1, by: -1) {
++            position = pointers[boundary][position - lows[boundary]]
++            path.append(position)
++        }
++        path.reverse()
++        return anchors.indices.map { (path[2 * $0], path[2 * $0 + 1]) }
++    }
++
++    func align(text: String, language: String, logits: MLXArray, boundaries: MLXArray,
++               length: Int, offset: Double, subsamplingFactor: Int) throws -> [[String: Any]] {
++        let ids = tokenizer.encode(text: text, addSpecialTokens: false)
++        var groups: [[Int]] = []
++        for id in ids {
++            let piece = tokenizer.convertIdToToken(id) ?? ""
++            let startsWord: Bool
++            if language == "zh" || language == "ja" {
++                // The tokenizer emits one or more UTF-8 bytes for out-of-vocabulary characters.
++                // A continuation byte belongs to the same character as its leading byte.
++                startsWord = Self.fallbackByte(piece).map { $0 & 0xC0 != 0x80 } ?? true
++            } else {
++                startsWord = piece.hasPrefix("▁")
++            }
++            if groups.isEmpty || startsWord { groups.append([id]) }
++            else { groups[groups.count - 1].append(id) }
++        }
++        var words: [(String, [Int])] = []
++        for group in groups {
++            let word = tokenizer.decode(tokens: group, skipSpecialTokens: false)
++            let normalized = Self.normalizeText(word, language: language)
++            var labels: [Int] = []
++            for id in normalized.isEmpty ? [] : tokenizer.encode(text: normalized, addSpecialTokens: false) {
++                let raw = tokenizer.convertIdToToken(id) ?? "<unk>"
++                let piece = raw == "<unk>" ? raw : Self.normalizePiece(raw)
++                if let label = vocabulary[piece] { labels.append(label) }
++                else if !piece.isEmpty { throw STTError.invalidInput("Piece outside CTC vocabulary: \(piece)") }
++            }
++            if !labels.isEmpty { words.append((word, labels)) }
++        }
++        let labels = words.flatMap { $0.1 }
++        guard !labels.isEmpty else { return [] }
++        guard logits.dim(-1) == vocabulary.count + 1 else {
++            throw STTError.invalidInput("Tokenizer and word timestamp vocabulary do not match")
++        }
++        let frames = (length + subsamplingFactor - 1) / subsamplingFactor
++        let spans = try Self.ctcSpans(logits: logits[..<frames].asType(.float32).reshaped(-1).asArray(Float.self),
++                                      classes: vocabulary.count + 1, labels: labels, blank: vocabulary.count)
++        var labelIndex = 0
++        let anchors: [(Int, Int)] = words.map { word in
++            let start = spans[labelIndex].0 * subsamplingFactor
++            labelIndex += word.1.count
++            return (start, spans[labelIndex - 1].1 * subsamplingFactor)
++        }
++        let raw = boundaries[..<length].asType(.float32).reshaped(-1).asArray(Float.self)
++        guard length > 0, raw.count == length * 2 else { throw STTError.invalidInput("Empty word boundary scores") }
++        func logSigmoid(_ x: Float) -> Double { let x = Double(x); return min(x, 0) - log1p(exp(-abs(x))) }
++        var starts = (0..<length).map { logSigmoid(raw[$0 * 2]) }
++        var ends = (0..<length).map { logSigmoid(raw[$0 * 2 + 1]) }
++        starts.append(starts.last!); ends.append(ends.last!)
++        let placed = try Self.placeBoundaries(startScores: starts, endScores: ends, anchors: anchors)
++        return zip(words, placed).map { word, span in
++            ["word": word.0, "text": word.0,
++             "start": ((offset + Double(span.0) * 0.01) * 1000).rounded() / 1000,
++             "end": ((offset + Double(span.1) * 0.01) * 1000).rounded() / 1000]
++        }
++    }
++}
+diff --git a/Sources/MLXAudioSTT/Models/CohereTranscribe2/CohereTranscribe2Audio.swift b/Sources/MLXAudioSTT/Models/CohereTranscribe2/CohereTranscribe2Audio.swift
+new file mode 100644
+index 0000000..98a1e25
+--- /dev/null
++++ b/Sources/MLXAudioSTT/Models/CohereTranscribe2/CohereTranscribe2Audio.swift
+@@ -0,0 +1,93 @@
++import Foundation
++import MLX
++import MLXAudioCore
++import MLXRandom
++
++/// The Cohere Transcribe 2 feature extractor: dither, 0.97 pre-emphasis, a centered 512-point
++/// STFT with a symmetric 400-sample Hann window and 160-sample hop, 128 Slaney mel filters,
++/// natural log, then per-feature normalization over the complete hop frames (sample variance).
++/// Frames past those are zeroed. Matches `CohereAsrFeatureExtractor` as mlx-audio runs it.
++enum CohereTranscribe2Audio {
++    static let sampleRate = 16000
++    static let nFft = 512
++    static let winLength = 400
++    static let hopLength = 160
++    static let preemphasis: Float = 0.97
++    static let logGuard: Float = pow(2, -24)
++    static let normalizeEps: Float = 1e-5
++
++    static func prepareWaveform(_ audio: MLXArray, inputSampleRate: Int) throws -> MLXArray {
++        guard inputSampleRate > 0 else { throw STTError.invalidInput("Input sample rate must be positive") }
++        guard audio.ndim == 1 || audio.ndim == 2 else { throw STTError.invalidInput("Expected a mono or multichannel waveform") }
++        if audio.size == 0 { return MLXArray([Float]()) }
++        var waveform = audio.asType(.float32)
++        if waveform.ndim == 2 {
++            // The Python frontend recognizes [channels, samples] for up to eight channels.
++            let channelsFirst = waveform.dim(0) <= 8 && waveform.dim(1) > waveform.dim(0)
++            waveform = waveform.mean(axis: channelsFirst ? 0 : 1)
++        }
++        guard inputSampleRate != sampleRate else { return waveform }
++        return MLXArray(kaiserResampleAudio(waveform.asArray(Float.self), from: inputSampleRate, to: sampleRate))
++    }
++
++    static func melFilterbank(numMels: Int) -> MLXArray {
++        // Match the reference's float32 MLX operations and double-precision scalar constants.
++        // CPU Float exp/linspace arithmetic can perturb BF16 features and CTC boundaries.
++        let spacing = 200.0 / 3.0
++        let logStep = log(6.4) / 27.0
++        let minLogMel = 1000.0 / spacing
++        let maxMel = minLogMel + log(Double(sampleRate) / 2000) / logStep
++        let mels = MLX.linspace(Float(0), Float(maxMel), count: numMels + 2)
++        let hz = MLX.where(mels .>= Float(minLogMel),
++                           1000 * MLX.exp(Float(logStep) * (mels - Float(minLogMel))), Float(spacing) * mels)
++        let frequencies = MLX.linspace(Float(0), Float(sampleRate / 2), count: nFft / 2 + 1)
++        let differences = hz[1...] - hz[..<(numMels + 1)]
++        let slopes = hz.expandedDimensions(axis: 0) - frequencies.expandedDimensions(axis: 1)
++        let down = -slopes[0..., ..<numMels] / differences[..<numMels]
++        let up = slopes[0..., 2...] / differences[1...]
++        let bank = MLX.maximum(MLXArray(Float(0)), MLX.minimum(down, up))
++        let normalization = 2 / (hz[2...] - hz[..<numMels])
++        return (bank * normalization.expandedDimensions(axis: 0)).T
++    }
++
++    static func window() -> MLXArray {
++        let left = (nFft - winLength) / 2
++        return MLX.concatenated([
++            MLXArray.zeros([left], type: Float.self),
++            MLXArray((0..<winLength).map { Float(0.5 * (1 - cos(2 * Double.pi * Double($0) / Double(winLength - 1)))) }),
++            MLXArray.zeros([nFft - winLength - left], type: Float.self),
++        ])
++    }
++
++    /// Features `[1, frames, mels]` and the number of valid frames for a mono waveform.
++    static func features(_ audio: MLXArray, filters: MLXArray, dither: Float = 1e-5) -> (MLXArray, Int) {
++        var x = audio.asType(.float32)
++        let count = x.dim(0)
++        if dither > 0 {
++            // A fixed key per length, as the reference does, so results are reproducible.
++            x = x + dither * CohereTranscribe2AudioMath.normal(count: count)
++        }
++        if count > 1 {
++            x = MLX.concatenated([x[0 ..< 1], x[1...] - preemphasis * x[..<(count - 1)]])
++        }
++        let spectrum = stft(audio: x, window: window(), nFft: nFft, hopLength: hopLength, padMode: .constant)
++        // Keep [mel, time] through normalization, matching the reference's reduction order.
++        var mel = CohereTranscribe2AudioMath.log(MLX.matmul(filters, MLX.abs(spectrum).square().T) + logGuard)
++        let frames = mel.dim(1)
++        let valid = min(count / hopLength, frames)
++        if valid > 0 {
++            let head = mel[0..., ..<valid]
++            let mean = head.mean(axis: 1, keepDims: true)
++            let variance = valid > 1
++                // Python uses ** 2 here: Metal's power and square kernels round differently.
++                ? (CohereTranscribe2AudioMath.powerOfTwo(head - mean).sum(axis: 1, keepDims: true) / Float(valid - 1))
++                : MLXArray.zeros(like: mean)
++            mel = (mel - mean) / (CohereTranscribe2AudioMath.sqrt(variance) + normalizeEps)
++        }
++        if valid < frames {
++            let keep = MLXArray(0 ..< Int32(frames)) .< Int32(valid)
++            mel = MLX.where(keep.expandedDimensions(axis: 0), mel, MLXArray(Float(0)))
++        }
++        return (mel.T.expandedDimensions(axis: 0), valid)
++    }
++}
+diff --git a/Sources/MLXAudioSTT/Models/CohereTranscribe2/CohereTranscribe2AudioMath.swift b/Sources/MLXAudioSTT/Models/CohereTranscribe2/CohereTranscribe2AudioMath.swift
+new file mode 100644
+index 0000000..760cc55
+--- /dev/null
++++ b/Sources/MLXAudioSTT/Models/CohereTranscribe2/CohereTranscribe2AudioMath.swift
+@@ -0,0 +1,79 @@
++import MLX
++import MLXRandom
++
++/// Python MLX precompiles these operations with precise math. MLX Swift's JIT
++/// defaults to fast FP32 functions even when the Xcode build uses safe math.
++/// Keep the frontend in float32 and select precise functions explicitly so BF16
++/// rounding does not amplify a one-ULP difference into different encoder states.
++enum CohereTranscribe2AudioMath {
++    private static let kernel = MLXFast.metalKernel(
++        name: "cohere_transcribe2_precise_audio", inputNames: ["input", "exponent"],
++        outputNames: ["output"],
++        source: """
++            uint i = thread_position_in_grid.x;
++            if constexpr (operation == 0) output[i] = metal::precise::log(input[i]);
++            if constexpr (operation == 1) output[i] = metal::precise::sqrt(input[i]);
++            if constexpr (operation == 2) output[i] = metal::precise::pow(input[i], exponent);
++            if constexpr (operation == 3) output[i] = cohere_erfinv(input[i]);
++            """,
++        // Inverse-erf approximation from MLX's backend/metal/kernels/erf.h.
++        // Copyright © 2023 Apple Inc. (MIT license).
++        header: """
++            float cohere_erfinv(float a) {
++              auto t = metal::fma(a, 0.0f - a, 1.0f);
++              t = metal::precise::log(t);
++              float p;
++              if (metal::abs(t) > 6.125f) { // maximum ulp error = 2.35793
++                p = 3.03697567e-10f; //  0x1.4deb44p-32
++                p = metal::fma(p, t, 2.93243101e-8f); //  0x1.f7c9aep-26
++                p = metal::fma(p, t, 1.22150334e-6f); //  0x1.47e512p-20
++                p = metal::fma(p, t, 2.84108955e-5f); //  0x1.dca7dep-16
++                p = metal::fma(p, t, 3.93552968e-4f); //  0x1.9cab92p-12
++                p = metal::fma(p, t, 3.02698812e-3f); //  0x1.8cc0dep-9
++                p = metal::fma(p, t, 4.83185798e-3f); //  0x1.3ca920p-8
++                p = metal::fma(p, t, -2.64646143e-1f); // -0x1.0eff66p-2
++                p = metal::fma(p, t, 8.40016484e-1f); //  0x1.ae16a4p-1
++              } else { // maximum ulp error = 2.35002
++                p = 5.43877832e-9f; //  0x1.75c000p-28
++                p = metal::fma(p, t, 1.43285448e-7f); //  0x1.33b402p-23
++                p = metal::fma(p, t, 1.22774793e-6f); //  0x1.499232p-20
++                p = metal::fma(p, t, 1.12963626e-7f); //  0x1.e52cd2p-24
++                p = metal::fma(p, t, -5.61530760e-5f); // -0x1.d70bd0p-15
++                p = metal::fma(p, t, -1.47697632e-4f); // -0x1.35be90p-13
++                p = metal::fma(p, t, 2.31468678e-3f); //  0x1.2f6400p-9
++                p = metal::fma(p, t, 1.15392581e-2f); //  0x1.7a1e50p-7
++                p = metal::fma(p, t, -2.32015476e-1f); // -0x1.db2aeep-3
++                p = metal::fma(p, t, 8.86226892e-1f); //  0x1.c5bf88p-1
++              }
++              return a * p;
++            }
++            """)
++
++    private static func apply(_ input: MLXArray, operation: Int) -> MLXArray {
++        guard input.size > 0 else { return input.asType(.float32) }
++        return kernel(
++            [input.asType(.float32), MLXArray(Float(2))], template: [("operation", operation)],
++            grid: (input.size, 1, 1), threadGroup: (min(input.size, 256), 1, 1),
++            outputShapes: [input.shape], outputDTypes: [.float32])[0]
++    }
++
++    static func log(_ input: MLXArray) -> MLXArray {
++        Device.defaultDevice() == .gpu ? apply(input, operation: 0) : MLX.log(input)
++    }
++
++    static func sqrt(_ input: MLXArray) -> MLXArray {
++        Device.defaultDevice() == .gpu ? apply(input, operation: 1) : MLX.sqrt(input)
++    }
++
++    static func powerOfTwo(_ input: MLXArray) -> MLXArray {
++        Device.defaultDevice() == .gpu ? apply(input, operation: 2) : MLX.pow(input, Float(2))
++    }
++
++    static func normal(count: Int) -> MLXArray {
++        let key = MLXRandom.key(UInt64(count))
++        guard Device.defaultDevice() == .gpu else { return MLXRandom.normal([count], key: key) }
++        // The same Threefry uniform samples and inverse-erf transform as MLXRandom.normal.
++        let uniform = MLXRandom.uniform(Float(-1).nextUp ..< Float(1), [count], key: key)
++        return Float(Double(2).squareRoot()) * apply(uniform, operation: 3)
++    }
++}
+diff --git a/Sources/MLXAudioSTT/Models/CohereTranscribe2/CohereTranscribe2Config.swift b/Sources/MLXAudioSTT/Models/CohereTranscribe2/CohereTranscribe2Config.swift
+new file mode 100644
+index 0000000..05c7c4d
+--- /dev/null
++++ b/Sources/MLXAudioSTT/Models/CohereTranscribe2/CohereTranscribe2Config.swift
+@@ -0,0 +1,199 @@
++import Foundation
++import MLXAudioCore
++
++public struct CohereTranscribe2EncoderConfig: Decodable, Sendable {
++    public var hiddenSize: Int
++    public var numHiddenLayers: Int
++    public var numAttentionHeads: Int
++    public var intermediateSize: Int
++    public var attentionBias: Bool
++    public var mlpBias: Bool
++    public var rmsNormEps: Float
++    public var ropeTheta: Float
++    public var convolutionBias: Bool
++    public var convKernelSize: Int
++    public var subsamplingFactor: Int
++    public var subsamplingConvChannels: Int
++    public var subsamplingConvKernelSize: Int
++    public var subsamplingConvStride: Int
++    public var numMelBins: Int
++
++    public var headDim: Int
++
++    enum CodingKeys: String, CodingKey {
++        case hiddenSize = "hidden_size"
++        case numHiddenLayers = "num_hidden_layers"
++        case numAttentionHeads = "num_attention_heads"
++        case headDim = "head_dim"
++        case intermediateSize = "intermediate_size"
++        case attentionBias = "attention_bias"
++        case mlpBias = "mlp_bias"
++        case rmsNormEps = "rms_norm_eps"
++        case ropeParameters = "rope_parameters"
++        case convolutionBias = "convolution_bias"
++        case convKernelSize = "conv_kernel_size"
++        case subsamplingFactor = "subsampling_factor"
++        case subsamplingConvChannels = "subsampling_conv_channels"
++        case subsamplingConvKernelSize = "subsampling_conv_kernel_size"
++        case subsamplingConvStride = "subsampling_conv_stride"
++        case numMelBins = "num_mel_bins"
++    }
++
++    public init(from decoder: Swift.Decoder) throws {
++        let c = try decoder.container(keyedBy: CodingKeys.self)
++        hiddenSize = try c.decode(Int.self, forKey: .hiddenSize)
++        numHiddenLayers = try c.decode(Int.self, forKey: .numHiddenLayers)
++        numAttentionHeads = try c.decode(Int.self, forKey: .numAttentionHeads)
++        headDim = try c.decodeIfPresent(Int.self, forKey: .headDim) ?? hiddenSize / numAttentionHeads
++        intermediateSize = try c.decode(Int.self, forKey: .intermediateSize)
++        attentionBias = try c.decodeIfPresent(Bool.self, forKey: .attentionBias) ?? false
++        mlpBias = try c.decodeIfPresent(Bool.self, forKey: .mlpBias) ?? true
++        rmsNormEps = try c.decodeIfPresent(Float.self, forKey: .rmsNormEps) ?? 1e-6
++        ropeTheta = try c.decodeIfPresent(CohereTranscribe2RopeParameters.self, forKey: .ropeParameters)?.ropeTheta ?? 10_000
++        convolutionBias = try c.decodeIfPresent(Bool.self, forKey: .convolutionBias) ?? true
++        convKernelSize = try c.decodeIfPresent(Int.self, forKey: .convKernelSize) ?? 9
++        subsamplingFactor = try c.decodeIfPresent(Int.self, forKey: .subsamplingFactor) ?? 8
++        subsamplingConvChannels = try c.decodeIfPresent(Int.self, forKey: .subsamplingConvChannels) ?? 256
++        subsamplingConvKernelSize = try c.decodeIfPresent(Int.self, forKey: .subsamplingConvKernelSize) ?? 3
++        subsamplingConvStride = try c.decodeIfPresent(Int.self, forKey: .subsamplingConvStride) ?? 2
++        numMelBins = try c.decodeIfPresent(Int.self, forKey: .numMelBins) ?? 128
++    }
++}
++
++public struct CohereTranscribe2DecoderConfig: Decodable, Sendable {
++    public var vocabSize: Int
++    public var hiddenSize: Int
++    public var numHiddenLayers: Int
++    public var numAttentionHeads: Int
++    public var numKeyValueHeads: Int
++    public var headDim: Int
++    public var intermediateSize: Int
++    public var attentionBias: Bool
++    public var mlpBias: Bool
++    public var rmsNormEps: Float
++    public var ropeTheta: Float
++    public var maxPositionEmbeddings: Int
++    public var encoderHiddenSize: Int
++
++    enum CodingKeys: String, CodingKey {
++        case vocabSize = "vocab_size"
++        case hiddenSize = "hidden_size"
++        case numHiddenLayers = "num_hidden_layers"
++        case numAttentionHeads = "num_attention_heads"
++        case numKeyValueHeads = "num_key_value_heads"
++        case headDim = "head_dim"
++        case intermediateSize = "intermediate_size"
++        case attentionBias = "attention_bias"
++        case mlpBias = "mlp_bias"
++        case rmsNormEps = "rms_norm_eps"
++        case ropeParameters = "rope_parameters"
++        case maxPositionEmbeddings = "max_position_embeddings"
++        case encoderHiddenSize = "encoder_hidden_size"
++    }
++
++    public init(from decoder: Swift.Decoder) throws {
++        let c = try decoder.container(keyedBy: CodingKeys.self)
++        vocabSize = try c.decode(Int.self, forKey: .vocabSize)
++        hiddenSize = try c.decode(Int.self, forKey: .hiddenSize)
++        numHiddenLayers = try c.decode(Int.self, forKey: .numHiddenLayers)
++        numAttentionHeads = try c.decode(Int.self, forKey: .numAttentionHeads)
++        numKeyValueHeads = try c.decodeIfPresent(Int.self, forKey: .numKeyValueHeads) ?? numAttentionHeads
++        headDim = try c.decodeIfPresent(Int.self, forKey: .headDim) ?? hiddenSize / numAttentionHeads
++        intermediateSize = try c.decode(Int.self, forKey: .intermediateSize)
++        attentionBias = try c.decodeIfPresent(Bool.self, forKey: .attentionBias) ?? false
++        mlpBias = try c.decodeIfPresent(Bool.self, forKey: .mlpBias) ?? false
++        rmsNormEps = try c.decodeIfPresent(Float.self, forKey: .rmsNormEps) ?? 1e-6
++        ropeTheta = try c.decodeIfPresent(CohereTranscribe2RopeParameters.self, forKey: .ropeParameters)?.ropeTheta ?? 10_000
++        maxPositionEmbeddings = try c.decodeIfPresent(Int.self, forKey: .maxPositionEmbeddings) ?? 4096
++        encoderHiddenSize = try c.decode(Int.self, forKey: .encoderHiddenSize)
++    }
++}
++
++struct CohereTranscribe2RopeParameters: Decodable, Sendable {
++    var ropeTheta: Float
++
++    enum CodingKeys: String, CodingKey {
++        case ropeTheta = "rope_theta"
++    }
++}
++
++public struct CohereTranscribe2AlignmentConfig: Decodable, Sendable {
++    public var timestampLayer: Int?
++    public var vocabSize: Int?
++    public var boundaryLayer: Int?
++    public var hiddenSize: Int
++    public var kernelSize: Int
++    public var dilations: [Int]
++
++    enum CodingKeys: String, CodingKey {
++        case timestampLayer = "word_timestamp_layer", vocabSize = "vocab_size"
++        case boundaryLayer = "word_boundary_layer", hiddenSize = "hidden_size"
++        case kernelSize = "kernel_size", dilations = "word_boundary_dilations"
++    }
++
++    public init(from decoder: Swift.Decoder) throws {
++        try self.init(decoder.container(keyedBy: CodingKeys.self), legacy: nil)
++    }
++
++    fileprivate init(_ nested: KeyedDecodingContainer<CodingKeys>?,
++                     legacy: KeyedDecodingContainer<CohereTranscribe2Config.CodingKeys>?) throws {
++        func value<T: Decodable>(_ type: T.Type, _ key: CodingKeys,
++                                 _ legacyKey: CohereTranscribe2Config.CodingKeys) throws -> T? {
++            try nested?.decodeIfPresent(type, forKey: key) ?? legacy?.decodeIfPresent(type, forKey: legacyKey)
++        }
++        timestampLayer = try value(Int.self, .timestampLayer, .timestampLayer)
++        vocabSize = try value(Int.self, .vocabSize, .timestampVocabSize)
++        boundaryLayer = try value(Int.self, .boundaryLayer, .boundaryLayer)
++        hiddenSize = try value(Int.self, .hiddenSize, .boundaryHiddenSize) ?? 256
++        kernelSize = try value(Int.self, .kernelSize, .boundaryKernelSize) ?? 5
++        dilations = try value([Int].self, .dilations, .boundaryDilations) ?? [1, 2, 4, 8]
++        if timestampLayer != nil && (vocabSize ?? 0) < 1 {
++            throw STTError.invalidInput("The word timestamp head requires a positive vocabulary size")
++        }
++    }
++}
++
++/// `config.json` of a Cohere Transcribe 2 (`cohere_asr_v2`) checkpoint.
++public struct CohereTranscribe2Config: Decodable, Sendable {
++    public var modelType: String
++    public var vocabSize: Int
++    public var tieWordEmbeddings: Bool
++    public var eosTokenId: Int
++    public var decoderStartTokenId: Int
++    public var encoder: CohereTranscribe2EncoderConfig
++    public var decoder: CohereTranscribe2DecoderConfig
++    public var perLayerQuantization: BaseConfiguration.PerLayerQuantization?
++    public var alignment: CohereTranscribe2AlignmentConfig?
++
++    enum CodingKeys: String, CodingKey {
++        case modelType = "model_type"
++        case vocabSize = "vocab_size"
++        case tieWordEmbeddings = "tie_word_embeddings"
++        case eosTokenId = "eos_token_id"
++        case decoderStartTokenId = "decoder_start_token_id"
++        case encoder = "encoder_config"
++        case decoder = "decoder_config"
++        case alignment = "alignment_head_config"
++        case timestampLayer = "word_timestamp_layer", timestampVocabSize = "word_timestamp_vocab_size"
++        case boundaryLayer = "word_boundary_layer", boundaryHiddenSize = "word_boundary_hidden_size"
++        case boundaryKernelSize = "word_boundary_kernel_size", boundaryDilations = "word_boundary_dilations"
++    }
++
++    public init(from decoder: Swift.Decoder) throws {
++        let c = try decoder.container(keyedBy: CodingKeys.self)
++        modelType = try c.decodeIfPresent(String.self, forKey: .modelType) ?? "cohere_asr_v2"
++        vocabSize = try c.decodeIfPresent(Int.self, forKey: .vocabSize) ?? 16384
++        tieWordEmbeddings = try c.decodeIfPresent(Bool.self, forKey: .tieWordEmbeddings) ?? true
++        eosTokenId = try c.decodeIfPresent(Int.self, forKey: .eosTokenId) ?? 3
++        decoderStartTokenId = try c.decodeIfPresent(Int.self, forKey: .decoderStartTokenId) ?? 13764
++        encoder = try c.decode(CohereTranscribe2EncoderConfig.self, forKey: .encoder)
++        self.decoder = try c.decode(CohereTranscribe2DecoderConfig.self, forKey: .decoder)
++        perLayerQuantization = (try? BaseConfiguration(from: decoder))?.perLayerQuantization
++        var nested: KeyedDecodingContainer<CohereTranscribe2AlignmentConfig.CodingKeys>?
++        if c.contains(.alignment), try !c.decodeNil(forKey: .alignment) {
++            nested = try c.nestedContainer(keyedBy: CohereTranscribe2AlignmentConfig.CodingKeys.self, forKey: .alignment)
++        }
++        let heads = try CohereTranscribe2AlignmentConfig(nested, legacy: c)
++        alignment = heads.timestampLayer == nil && heads.boundaryLayer == nil ? nil : heads
++    }
++}
+diff --git a/Sources/MLXAudioSTT/Models/CohereTranscribe2/CohereTranscribe2Layers.swift b/Sources/MLXAudioSTT/Models/CohereTranscribe2/CohereTranscribe2Layers.swift
+new file mode 100644
+index 0000000..7123411
+--- /dev/null
++++ b/Sources/MLXAudioSTT/Models/CohereTranscribe2/CohereTranscribe2Layers.swift
+@@ -0,0 +1,312 @@
++import Foundation
++import MLX
++import MLXAudioCore
++import MLXFast
++import MLXNN
++
++// Cohere Transcribe 2 (`cohere_asr_v2`): a Conformer encoder with RoPE and RMSNorm, and a
++// Transformer decoder with grouped-query self-attention and cross-attention, both with
++// per-head q/k RMSNorm. Ported from mlx-audio's `cohere_asr_v2`.
++
++final class CohereTranscribe2FeedForward: Module {
++    @ModuleInfo(key: "gate_proj") var gateProj: Linear
++    @ModuleInfo(key: "up_proj") var upProj: Linear
++    @ModuleInfo(key: "down_proj") var downProj: Linear
++
++    init(hiddenSize: Int, intermediateSize: Int, bias: Bool) {
++        _gateProj.wrappedValue = Linear(hiddenSize, intermediateSize, bias: bias)
++        _upProj.wrappedValue = Linear(hiddenSize, intermediateSize, bias: bias)
++        _downProj.wrappedValue = Linear(intermediateSize, hiddenSize, bias: bias)
++    }
++
++    func callAsFunction(_ x: MLXArray) -> MLXArray {
++        downProj(silu(gateProj(x)) * upProj(x))
++    }
++}
++
++/// Keys and values of the encoder output, projected once per utterance for each decoder layer.
++final class CohereTranscribe2CrossCache {
++    var keys: MLXArray?
++    var values: MLXArray?
++}
++
++final class CohereTranscribe2Attention: Module {
++    enum Kind { case encoder, decoderSelf, cross }
++
++    let kind: Kind
++    let heads: Int
++    let kvHeads: Int
++    let headDim: Int
++    let scale: Float
++
++    @ModuleInfo(key: "q_proj") var qProj: Linear
++    @ModuleInfo(key: "k_proj") var kProj: Linear
++    @ModuleInfo(key: "v_proj") var vProj: Linear
++    @ModuleInfo(key: "o_proj") var oProj: Linear
++    @ModuleInfo(key: "q_norm") var qNorm: RMSNorm
++    @ModuleInfo(key: "k_norm") var kNorm: RMSNorm
++    let rope: RoPE?
++
++    init(
++        kind: Kind, hiddenSize: Int, heads: Int, kvHeads: Int, headDim: Int,
++        attentionBias: Bool, eps: Float, ropeTheta: Float
++    ) {
++        self.kind = kind
++        self.heads = heads
++        self.kvHeads = kind == .decoderSelf ? kvHeads : heads
++        self.headDim = headDim
++        self.scale = pow(Float(headDim), -0.5)
++        _qProj.wrappedValue = Linear(hiddenSize, heads * headDim, bias: attentionBias)
++        _kProj.wrappedValue = Linear(hiddenSize, self.kvHeads * headDim, bias: attentionBias)
++        _vProj.wrappedValue = Linear(hiddenSize, self.kvHeads * headDim, bias: attentionBias)
++        _oProj.wrappedValue = Linear(heads * headDim, hiddenSize, bias: kind == .encoder || attentionBias)
++        _qNorm.wrappedValue = RMSNorm(dimensions: headDim, eps: eps)
++        _kNorm.wrappedValue = RMSNorm(dimensions: headDim, eps: eps)
++        rope = kind == .cross ? nil : RoPE(dimensions: headDim, traditional: false, base: ropeTheta)
++    }
++
++    private func project(_ linear: Linear, _ x: MLXArray, heads: Int) -> MLXArray {
++        linear(x).reshaped(x.dim(0), x.dim(1), heads, headDim)
++    }
++
++    func callAsFunction(
++        _ x: MLXArray,
++        mask: MLXFast.ScaledDotProductAttentionMaskMode = .none,
++        cache: KVCache? = nil,
++        memory: MLXArray? = nil,
++        crossCache: CohereTranscribe2CrossCache? = nil
++    ) -> MLXArray {
++        let (b, t) = (x.dim(0), x.dim(1))
++        var q = qNorm(project(qProj, x, heads: heads)).transposed(0, 2, 1, 3)
++        var k: MLXArray
++        var v: MLXArray
++        if kind == .cross, let keys = crossCache?.keys, let values = crossCache?.values {
++            (k, v) = (keys, values)
++        } else {
++            let source = kind == .cross ? memory! : x
++            k = kNorm(project(kProj, source, heads: kvHeads)).transposed(0, 2, 1, 3)
++            v = project(vProj, source, heads: kvHeads).transposed(0, 2, 1, 3)
++            if kind == .cross, let crossCache {
++                (crossCache.keys, crossCache.values) = (k, v)
++            }
++        }
++        let y: MLXArray
++        if let rope {
++            let offset = cache?.offset ?? 0
++            q = rope(q, offset: offset)
++            k = rope(k, offset: offset)
++            y = attentionWithCacheUpdate(queries: q, keys: k, values: v, cache: cache, scale: scale, mask: mask)
++        } else {
++            y = MLXFast.scaledDotProductAttention(queries: q, keys: k, values: v, scale: scale, mask: mask)
++        }
++        return oProj(y.transposed(0, 2, 1, 3).reshaped(b, t, -1))
++    }
++}
++
++final class CohereTranscribe2Convolution: Module {
++    @ModuleInfo(key: "pointwise_conv1") var pointwiseConv1: Conv1d
++    @ModuleInfo(key: "depthwise_conv") var depthwiseConv: Conv1d
++    @ModuleInfo(key: "norm") var norm: BatchNorm
++    @ModuleInfo(key: "pointwise_conv2") var pointwiseConv2: Conv1d
++
++    init(_ c: CohereTranscribe2EncoderConfig) {
++        let d = c.hiddenSize
++        let k = c.convKernelSize
++        _pointwiseConv1.wrappedValue = Conv1d(inputChannels: d, outputChannels: 2 * d, kernelSize: 1, bias: c.convolutionBias)
++        _depthwiseConv.wrappedValue = Conv1d(
++            inputChannels: d, outputChannels: d, kernelSize: k, padding: k / 2, groups: d, bias: c.convolutionBias)
++        _norm.wrappedValue = BatchNorm(featureCount: d, eps: 1e-5)
++        _pointwiseConv2.wrappedValue = Conv1d(inputChannels: d, outputChannels: d, kernelSize: 1, bias: c.convolutionBias)
++    }
++
++    func callAsFunction(_ x: MLXArray, valid: MLXArray) -> MLXArray {
++        let parts = split(pointwiseConv1(x), parts: 2, axis: -1)
++        let gated = parts[0] * sigmoid(parts[1]) * valid.expandedDimensions(axis: -1).asType(x.dtype)
++        return pointwiseConv2(silu(norm(depthwiseConv(gated))))
++    }
++}
++
++/// Strided 2D convolutions over (time, mel) that shorten time by `subsampling_factor`.
++final class CohereTranscribe2Subsampler: Module {
++    @ModuleInfo(key: "layers") var layers: [Module]
++    @ModuleInfo(key: "linear") var linear: Linear
++    /// Each layer's time stride; 0 for the activations.
++    let strides: [Int]
++
++    init(_ c: CohereTranscribe2EncoderConfig) {
++        let (k, s, d) = (c.subsamplingConvKernelSize, c.subsamplingConvStride, c.subsamplingConvChannels)
++        let count = Int(log2(Double(c.subsamplingFactor)))
++        var layers: [Module] = [
++            Conv2d(inputChannels: 1, outputChannels: d, kernelSize: .init(k), stride: .init(s), padding: .init(k / 2)),
++            SiLU(),
++        ]
++        var strides = [s, 0]
++        for _ in 0 ..< max(0, count - 1) {
++            layers += [
++                Conv2d(inputChannels: d, outputChannels: d, kernelSize: .init(k), stride: .init(s), padding: .init(k / 2), groups: d),
++                Conv2d(inputChannels: d, outputChannels: d, kernelSize: .init(1)),
++                SiLU(),
++            ]
++            strides += [s, 1, 0]
++        }
++        var mels = c.numMelBins
++        for _ in 0 ..< count { mels = (mels + 2 * (k / 2) - k) / s + 1 }
++        _layers.wrappedValue = layers
++        _linear.wrappedValue = Linear(d * mels, c.hiddenSize)
++        self.strides = strides
++    }
++
++    /// `features` is `[B, T, mels]`; returns `[B, T', hidden]` and the valid length of each.
++    func callAsFunction(_ features: MLXArray, lengths: MLXArray) -> (MLXArray, MLXArray) {
++        func mask(_ length: Int, _ lengths: MLXArray) -> MLXArray {
++            MLXArray(0 ..< Int32(length)).expandedDimensions(axis: 0) .< lengths.expandedDimensions(axis: 1)
++        }
++        var lengths = lengths
++        var x = features * mask(features.dim(1), lengths).expandedDimensions(axis: -1).asType(features.dtype)
++        x = x.expandedDimensions(axis: -1)
++        for (layer, stride) in zip(layers, strides) {
++            x = (layer as! UnaryLayer)(x)
++            guard stride > 0 else { continue }
++            // Floor division: `/` on integer arrays divides exactly.
++            if stride != 1 { lengths = floorDivide(lengths - 1, stride) + 1 }
++            x = x * mask(x.dim(1), lengths)[0..., 0..., .newAxis, .newAxis].asType(x.dtype)
++        }
++        // Flatten channel-major within each time step, as PyTorch does.
++        x = x.transposed(0, 1, 3, 2).reshaped(x.dim(0), x.dim(1), -1)
++        return (linear(x), lengths)
++    }
++}
++
++final class CohereTranscribe2EncoderLayer: Module {
++    @ModuleInfo(key: "feed_forward1") var feedForward1: CohereTranscribe2FeedForward
++    @ModuleInfo(key: "feed_forward2") var feedForward2: CohereTranscribe2FeedForward
++    @ModuleInfo(key: "self_attn") var selfAttn: CohereTranscribe2Attention
++    @ModuleInfo(key: "conv") var conv: CohereTranscribe2Convolution
++    @ModuleInfo(key: "norm_feed_forward1") var normFeedForward1: RMSNorm
++    @ModuleInfo(key: "norm_feed_forward2") var normFeedForward2: RMSNorm
++    @ModuleInfo(key: "norm_self_att") var normSelfAtt: RMSNorm
++    @ModuleInfo(key: "norm_conv") var normConv: RMSNorm
++
++    init(_ c: CohereTranscribe2EncoderConfig) {
++        _feedForward1.wrappedValue = CohereTranscribe2FeedForward(
++            hiddenSize: c.hiddenSize, intermediateSize: c.intermediateSize, bias: c.mlpBias)
++        _feedForward2.wrappedValue = CohereTranscribe2FeedForward(
++            hiddenSize: c.hiddenSize, intermediateSize: c.intermediateSize, bias: c.mlpBias)
++        _selfAttn.wrappedValue = CohereTranscribe2Attention(
++            kind: .encoder, hiddenSize: c.hiddenSize, heads: c.numAttentionHeads, kvHeads: c.numAttentionHeads,
++            headDim: c.headDim, attentionBias: c.attentionBias, eps: c.rmsNormEps, ropeTheta: c.ropeTheta)
++        _conv.wrappedValue = CohereTranscribe2Convolution(c)
++        _normFeedForward1.wrappedValue = RMSNorm(dimensions: c.hiddenSize, eps: c.rmsNormEps)
++        _normFeedForward2.wrappedValue = RMSNorm(dimensions: c.hiddenSize, eps: c.rmsNormEps)
++        _normSelfAtt.wrappedValue = RMSNorm(dimensions: c.hiddenSize, eps: c.rmsNormEps)
++        _normConv.wrappedValue = RMSNorm(dimensions: c.hiddenSize, eps: c.rmsNormEps)
++    }
++
++    func callAsFunction(_ x: MLXArray, valid: MLXArray) -> MLXArray {
++        var x = x + 0.5 * feedForward1(normFeedForward1(x))
++        x = x + selfAttn(normSelfAtt(x), mask: .array(valid[0..., .newAxis, .newAxis, 0...]))
++        x = x + conv(normConv(x), valid: valid)
++        return x + 0.5 * feedForward2(normFeedForward2(x))
++    }
++}
++
++final class CohereTranscribe2Encoder: Module {
++    @ModuleInfo(key: "subsampler") var subsampler: CohereTranscribe2Subsampler
++    @ModuleInfo(key: "layers") var layers: [CohereTranscribe2EncoderLayer]
++    @ModuleInfo(key: "out_norm") var outNorm: RMSNorm
++
++    init(_ c: CohereTranscribe2EncoderConfig) {
++        _subsampler.wrappedValue = CohereTranscribe2Subsampler(c)
++        _layers.wrappedValue = (0 ..< c.numHiddenLayers).map { _ in CohereTranscribe2EncoderLayer(c) }
++        _outNorm.wrappedValue = RMSNorm(dimensions: c.hiddenSize, eps: c.rmsNormEps)
++    }
++
++    /// Encoder states `[B, T', hidden]` and which of them are valid `[B, T']`.
++    func callAsFunction(_ features: MLXArray, lengths: MLXArray) -> (MLXArray, MLXArray) {
++        let (encoded, valid, _) = encode(features, lengths: lengths)
++        return (encoded, valid)
++    }
++
++    func encode(_ features: MLXArray, lengths: MLXArray, capture: Set<Int> = []) -> (MLXArray, MLXArray, [Int: MLXArray]) {
++        var (x, lengths) = subsampler(features, lengths: lengths)
++        let valid = MLXArray(0 ..< Int32(x.dim(1))).expandedDimensions(axis: 0) .< lengths.expandedDimensions(axis: 1)
++        var states: [Int: MLXArray] = [:]
++        for (index, layer) in layers.enumerated() {
++            x = layer(x, valid: valid)
++            if capture.contains(index) { states[index] = x }
++            // Evaluating layer by layer keeps the graph, and peak memory, small on long clips.
++            eval(x)
++        }
++        return (outNorm(x), valid, states)
++    }
++}
++
++final class CohereTranscribe2DecoderLayer: Module {
++    @ModuleInfo(key: "self_attn") var selfAttn: CohereTranscribe2Attention
++    @ModuleInfo(key: "encoder_attn") var encoderAttn: CohereTranscribe2Attention
++    @ModuleInfo(key: "mlp") var mlp: CohereTranscribe2FeedForward
++    @ModuleInfo(key: "input_layernorm") var inputLayernorm: RMSNorm
++    @ModuleInfo(key: "post_attention_layernorm") var postAttentionLayernorm: RMSNorm
++    @ModuleInfo(key: "final_layernorm") var finalLayernorm: RMSNorm
++
++    init(_ c: CohereTranscribe2DecoderConfig) {
++        func attention(_ kind: CohereTranscribe2Attention.Kind) -> CohereTranscribe2Attention {
++            CohereTranscribe2Attention(
++                kind: kind, hiddenSize: c.hiddenSize, heads: c.numAttentionHeads, kvHeads: c.numKeyValueHeads,
++                headDim: c.headDim, attentionBias: c.attentionBias, eps: c.rmsNormEps, ropeTheta: c.ropeTheta)
++        }
++        _selfAttn.wrappedValue = attention(.decoderSelf)
++        _encoderAttn.wrappedValue = attention(.cross)
++        _mlp.wrappedValue = CohereTranscribe2FeedForward(
++            hiddenSize: c.hiddenSize, intermediateSize: c.intermediateSize, bias: c.mlpBias)
++        _inputLayernorm.wrappedValue = RMSNorm(dimensions: c.hiddenSize, eps: c.rmsNormEps)
++        _postAttentionLayernorm.wrappedValue = RMSNorm(dimensions: c.hiddenSize, eps: c.rmsNormEps)
++        _finalLayernorm.wrappedValue = RMSNorm(dimensions: c.hiddenSize, eps: c.rmsNormEps)
++    }
++
++    func callAsFunction(
++        _ x: MLXArray, memory: MLXArray, memoryMask: MLXArray, cache: KVCache, crossCache: CohereTranscribe2CrossCache
++    ) -> MLXArray {
++        var x = x + selfAttn(inputLayernorm(x), mask: x.dim(1) > 1 ? .causal : .none, cache: cache)
++        x = x + encoderAttn(
++            postAttentionLayernorm(x), mask: .array(memoryMask), memory: memory, crossCache: crossCache)
++        return x + mlp(finalLayernorm(x))
++    }
++}
++
++final class CohereTranscribe2Decoder: Module {
++    @ModuleInfo(key: "embed_tokens") var embedTokens: Embedding
++    @ModuleInfo(key: "layers") var layers: [CohereTranscribe2DecoderLayer]
++    @ModuleInfo(key: "norm") var norm: RMSNorm
++    /// Maps encoder states to the decoder width.
++    @ModuleInfo(key: "proj") var proj: Linear
++
++    init(_ c: CohereTranscribe2DecoderConfig) {
++        _embedTokens.wrappedValue = Embedding(embeddingCount: c.vocabSize, dimensions: c.hiddenSize)
++        _layers.wrappedValue = (0 ..< c.numHiddenLayers).map { _ in CohereTranscribe2DecoderLayer(c) }
++        _norm.wrappedValue = RMSNorm(dimensions: c.hiddenSize, eps: c.rmsNormEps)
++        _proj.wrappedValue = Linear(c.encoderHiddenSize, c.hiddenSize, bias: false)
++    }
++
++    func callAsFunction(
++        _ ids: MLXArray, memory: MLXArray, memoryMask: MLXArray,
++        cache: [KVCache], crossCache: [CohereTranscribe2CrossCache]
++    ) -> MLXArray {
++        var x = embedTokens(ids)
++        for (i, layer) in layers.enumerated() {
++            x = layer(x, memory: memory, memoryMask: memoryMask, cache: cache[i], crossCache: crossCache[i])
++        }
++        return norm(x)
++    }
++}
++
++/// The encoder and decoder, under `model.` as in the checkpoints.
++final class CohereTranscribe2Backbone: Module {
++    @ModuleInfo(key: "encoder") var encoder: CohereTranscribe2Encoder
++    @ModuleInfo(key: "decoder") var decoder: CohereTranscribe2Decoder
++
++    init(_ config: CohereTranscribe2Config) {
++        _encoder.wrappedValue = CohereTranscribe2Encoder(config.encoder)
++        _decoder.wrappedValue = CohereTranscribe2Decoder(config.decoder)
++    }
++}
+diff --git a/Sources/MLXAudioSTT/Models/CohereTranscribe2/CohereTranscribe2Model.swift b/Sources/MLXAudioSTT/Models/CohereTranscribe2/CohereTranscribe2Model.swift
+new file mode 100644
+index 0000000..a0c4f67
+--- /dev/null
++++ b/Sources/MLXAudioSTT/Models/CohereTranscribe2/CohereTranscribe2Model.swift
+@@ -0,0 +1,421 @@
++import Foundation
++import HuggingFace
++import MLX
++import MLXAudioCore
++import MLXNN
++import Tokenizers
++
++public struct CohereTranscribe2Options: Sendable {
++    public enum TranscriptMode: String, Sendable { case verbatim, clean }
++    public var transcriptMode: TranscriptMode
++    public var wordTimestamps: Bool
++    /// Sample rate of the input waveform, in Hz.
++    public var inputSampleRate: Int
++
++    public init(transcriptMode: TranscriptMode = .verbatim, wordTimestamps: Bool = false,
++                inputSampleRate: Int = 16_000) {
++        self.transcriptMode = transcriptMode
++        self.wordTimestamps = wordTimestamps
++        self.inputSampleRate = inputSampleRate
++    }
++}
++
++/// Cohere Transcribe 2 (`cohere_asr_v2`): `CohereLabs/cohere-transcribe-2.0` and its Nano
++/// variant, from MLX checkpoints such as `mlx-community/cohere-transcribe-2.0-8bit`.
++///
++/// Audio longer than 35 s is cut at the quietest point of the last 5 s before each 35 s mark
++/// and the pieces are transcribed in turn, as the reference does. `generationParameters.language`
++/// is one of `ar de el en es fr it ja ko nl pl pt vi zh`, or `auto` (the default) to detect it.
++public final class CohereTranscribe2Model: Module, STTGenerationModel {
++    public static let languages = ["ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh"]
++
++    public let config: CohereTranscribe2Config
++
++    @ModuleInfo(key: "model") var model: CohereTranscribe2Backbone
++    @ModuleInfo(key: "proj_out") var projOut: Linear?
++    @ModuleInfo(key: "word_timestamp_head") var wordTimestampHead: [Conv1d?]
++    @ModuleInfo(key: "word_boundary_head") var wordBoundaryHead: CohereTranscribe2BoundaryHead?
++
++    var tokenizer: Tokenizer?
++    var wordAligner: CohereTranscribe2WordAligner?
++    public var supportsWordTimestamps: Bool { wordBoundaryHead != nil && wordAligner != nil }
++    /// Noise the feature extractor adds before pre-emphasis (`processor_config.json`).
++    var dither: Float = 1e-5
++
++    public var defaultGenerationParameters: STTGenerateParameters {
++        STTGenerateParameters(maxTokens: 1024, temperature: 0, topP: 1, topK: 0, language: "auto")
++    }
++
++    public init(_ config: CohereTranscribe2Config) {
++        self.config = config
++        _model.wrappedValue = CohereTranscribe2Backbone(config)
++        if let layer = config.alignment?.timestampLayer, let vocabSize = config.alignment?.vocabSize {
++            _wordTimestampHead.wrappedValue = Array(repeating: nil, count: layer) + [Conv1d(
++                inputChannels: config.encoder.hiddenSize, outputChannels: vocabSize, kernelSize: 1)]
++        } else {
++            _wordTimestampHead.wrappedValue = []
++        }
++        if let alignment = config.alignment, alignment.boundaryLayer != nil {
++            _wordBoundaryHead.wrappedValue = CohereTranscribe2BoundaryHead(config, alignment: alignment)
++        }
++        if !config.tieWordEmbeddings {
++            _projOut.wrappedValue = Linear(config.decoder.hiddenSize, config.vocabSize, bias: false)
++        }
++    }
++
++    // MARK: Generation
++
++    public func generate(audio: MLXArray, generationParameters: STTGenerateParameters) -> STTOutput {
++        do {
++            return try transcribe(audio, parameters: generationParameters, options: .init(), emit: nil)
++        } catch is CancellationError {
++            return STTOutput(text: "", segments: [], language: generationParameters.language)
++        } catch {
++            preconditionFailure(error.localizedDescription)
++        }
++    }
++
++    /// Model-specific controls. Errors, including an impossible word alignment, are returned to the caller.
++    public func generate(audio: MLXArray, generationParameters: STTGenerateParameters? = nil,
++                         options: CohereTranscribe2Options) throws -> STTOutput {
++        try transcribe(audio, parameters: generationParameters ?? defaultGenerationParameters, options: options, emit: nil)
++    }
++
++    public func generateStream(
++        audio: MLXArray, generationParameters: STTGenerateParameters
++    ) -> AsyncThrowingStream<STTGeneration, Error> {
++        generateStream(audio: audio, generationParameters: generationParameters, options: .init())
++    }
++
++    public func generateStream(audio: MLXArray, generationParameters: STTGenerateParameters? = nil,
++                               options: CohereTranscribe2Options) -> AsyncThrowingStream<STTGeneration, Error> {
++        let parameters = generationParameters ?? defaultGenerationParameters
++        let model = UncheckedSendableBox(self)
++        let input = UncheckedSendableBox(audio)
++        return makeSTTStream { continuation in
++            let result = try model.value.transcribe(input.value, parameters: parameters, options: options) {
++                continuation.yield(.token($0))
++            }
++            try Task.checkCancellation()
++            continuation.yield(.result(result))
++        }
++    }
++
++    /// The decoder prompt: the start token, then context, transcript, punctuation, mode and language.
++    public func promptTokens(language: String = "auto", transcriptMode: String = "verbatim") throws -> [Int] {
++        guard let tokenizer else { throw STTError.modelNotInitialized("Cohere Transcribe 2 tokenizer is not loaded") }
++        let language = language.lowercased()
++        guard language == "auto" || Self.languages.contains(language) else {
++            throw STTError.invalidInput("Cohere Transcribe 2 doesn't support language \"\(language)\"")
++        }
++        guard ["verbatim", "clean"].contains(transcriptMode) else {
++            throw STTError.invalidInput("transcriptMode must be verbatim or clean")
++        }
++        let tags = ["startofcontext", "startoftranscript", "pnc", transcriptMode, language == "auto" ? "unklang" : language]
++        return try [config.decoderStartTokenId] + tags.map { tag in
++            guard let id = tokenizer.convertTokenToId("<|\(tag)|>") else {
++                throw STTError.modelNotInitialized("The tokenizer has no <|\(tag)|> token")
++            }
++            return id
++        }
++    }
++
++    func transcribe(
++        _ audio: MLXArray, parameters p: STTGenerateParameters, options: CohereTranscribe2Options = .init(),
++        emit: ((String) -> Void)?
++    ) throws -> STTOutput {
++        try Task.checkCancellation()
++        guard let tokenizer else { throw STTError.modelNotInitialized("Cohere Transcribe 2 tokenizer is not loaded") }
++        guard p.maxTokens > 0 else { throw STTError.invalidInput("maxTokens must be positive") }
++        if options.wordTimestamps && !supportsWordTimestamps {
++            throw STTError.invalidInput("This checkpoint does not contain word timestamp heads")
++        }
++        let start = Date()
++        let waveform = try CohereTranscribe2Audio.prepareWaveform(audio, inputSampleRate: options.inputSampleRate)
++        try Task.checkCancellation()
++        guard waveform.size >= CohereTranscribe2Audio.hopLength else {
++            return STTOutput(text: "", segments: [], language: p.language)
++        }
++        let language = (p.language ?? "auto").lowercased()
++        let prompt = try promptTokens(language: language, transcriptMode: options.transcriptMode.rawValue)
++        let budget = min(p.maxTokens, config.decoder.maxPositionEmbeddings - prompt.count)
++        guard budget > 0 else { throw STTError.invalidInput("Decoder context is too short for the prompt") }
++        let sampler: any LogitSampler = p.temperature == 0
++            ? ArgMaxSampler() : TopPSampler(temperature: p.temperature, topP: p.topP, topK: p.topK)
++
++        var transcript = ""
++        var joiner = ChunkJoiner(language: language)
++        var segments: [[String: Any]] = []
++        var generated = 0
++        let total = waveform.dim(0)
++        var position = 0
++        while position < total {
++            try Task.checkCancellation()
++            let end = Self.chunkEnd(waveform, from: position)
++            var tokens: [Int] = []
++            // The first chunk and explicit-language separators are known before decoding.
++            // Auto mode uses one separator chosen from the entire recording.
++            let separator = joiner.knownSeparator
++            var emitted = ""
++            let alignment = try decode(waveform[position ..< end], prompt: prompt, budget: budget, sampler: sampler,
++                                       timestamps: options.wordTimestamps) { token in
++                tokens.append(token)
++                guard let emit, let separator else { return }
++                let piece = tokenizer.decode(tokens: tokens, skipSpecialTokens: true)
++                let shown = separator + piece.trimmingCharacters(in: .whitespacesAndNewlines)
++                if let delta = transcriptDelta(from: emitted, to: shown) {
++                    emit(delta)
++                    emitted = shown
++                }
++            }
++            let text = tokenizer.decode(tokens: tokens, skipSpecialTokens: true)
++                .trimmingCharacters(in: .whitespacesAndNewlines)
++            let suffix = joiner.append(text, isLast: end == total)
++            transcript += suffix
++            if let emit, let tail = transcriptDelta(from: emitted, to: suffix, complete: true) {
++                emit(tail)
++            }
++            if p.verbose && emit == nil { print(text) }
++            var segment: [String: Any] = [
++                "start": Double(position) / Double(sampleRate), "end": Double(end) / Double(sampleRate), "text": text,
++            ]
++            if let alignment, let wordAligner {
++                let alignmentLanguage = language == "auto" && Self.scriptBalance(text) > 0 ? "zh" : language
++                segment["words"] = try wordAligner.align(
++                    text: text, language: alignmentLanguage, logits: alignment.ctc, boundaries: alignment.boundaries,
++                    length: alignment.length, offset: Double(position) / Double(sampleRate),
++                    subsamplingFactor: config.encoder.subsamplingFactor)
++            }
++            segments.append(segment)
++            generated += tokens.count
++            position = end
++        }
++        try Task.checkCancellation()
++        let elapsed = Date().timeIntervalSince(start)
++        let promptCount = prompt.count * segments.count
++        Memory.clearCache()
++        return STTOutput(
++            text: transcript, segments: segments, language: p.language,
++            promptTokens: promptCount, generationTokens: generated, totalTokens: promptCount + generated,
++            promptTps: Double(promptCount) / max(elapsed, 0.001),
++            generationTps: Double(generated) / max(elapsed, 0.001),
++            totalTime: elapsed, peakMemoryUsage: Double(Memory.peakMemory) / 1e9)
++    }
++
++    /// Greedy (or sampled) decoding of one chunk; `onToken` gets each token before the end token.
++    private func decode(
++        _ chunk: MLXArray, prompt: [Int], budget: Int, sampler: any LogitSampler,
++        timestamps: Bool, onToken: (Int) -> Void
++    ) throws -> (ctc: MLXArray, boundaries: MLXArray, length: Int)? {
++        let filters = CohereTranscribe2Audio.melFilterbank(numMels: config.encoder.numMelBins)
++        let (rawFeatures, valid) = CohereTranscribe2Audio.features(chunk, filters: filters, dither: dither)
++        // The encoder runs in its convolutions' dtype, which quantization leaves alone.
++        let dtype = (model.encoder.subsampler.layers[0] as? Conv2d)?.weight.dtype ?? .float32
++        let features = rawFeatures.asType(dtype)
++        let alignment = timestamps ? config.alignment : nil
++        let capture = Set([alignment?.timestampLayer, alignment?.boundaryLayer].compactMap { $0 })
++        let (encoded, mask, states) = model.encoder.encode(features, lengths: MLXArray([Int32(valid)]), capture: capture)
++        let memory = model.decoder.proj(encoded)
++        let memoryMask = mask[0..., .newAxis, .newAxis, 0...]
++        let cache: [KVCache] = model.decoder.layers.map { _ in KVCacheSimple() }
++        let crossCache = model.decoder.layers.map { _ in CohereTranscribe2CrossCache() }
++        var ids = MLXArray(prompt.map(Int32.init)).expandedDimensions(axis: 0)
++        for _ in 0 ..< budget {
++            try Task.checkCancellation()
++            let hidden = model.decoder(ids, memory: memory, memoryMask: memoryMask, cache: cache, crossCache: crossCache)
++            let logits = decoderLogits(hidden)
++            let next = sampler.sample(logits: logits.asType(.float32))
++            let token = next.item(Int.self)
++            if token == config.eosTokenId { break }
++            onToken(token)
++            ids = MLXArray([Int32(token)]).reshaped(1, 1)
++        }
++        if let timestampLayer = alignment?.timestampLayer, let boundaryLayer = alignment?.boundaryLayer,
++           let timestampHead = wordTimestampHead[timestampLayer], let wordBoundaryHead,
++           let timestampState = states[timestampLayer], let boundaryState = states[boundaryLayer] {
++            let frames = (valid + config.encoder.subsamplingFactor - 1) / config.encoder.subsamplingFactor
++            let ctc = timestampHead(timestampState.asType(.float32))[0]
++            let boundary = wordBoundaryHead(boundaryState[0..., ..<frames, 0...].asType(.float32),
++                                            features: features[0..., ..<valid, 0...].asType(.float32))[0]
++            return (ctc, boundary, valid)
++        }
++        return nil
++    }
++
++    func decoderLogits(_ hidden: MLXArray) -> MLXArray {
++        // Match Python's prefill GEMM shape before selecting the last position.
++        let projected = projOut.map { $0(hidden) } ?? model.decoder.embedTokens.asLinear(hidden)
++        return projected[0..., -1, 0...]
++    }
++
++    // MARK: Long audio
++
++    static let chunkSamples = 35 * 16000
++    static let searchSamples = 5 * 16000
++    static let energyWindow = 1600
++
++    /// Where the chunk starting at `start` ends: 35 s on, or earlier at the quietest 0.1 s of the
++    /// last 5 s before that.
++    static func chunkEnd(_ waveform: MLXArray, from start: Int) -> Int {
++        let total = waveform.dim(0)
++        let end = min(start + chunkSamples, total)
++        guard end < total else { return end }
++        let searchStart = end - searchSamples
++        var best = searchStart
++        var lowest = Float.infinity
++        for offset in stride(from: 0, to: searchSamples - energyWindow, by: energyWindow) {
++            let position = searchStart + offset
++            let energy = CohereTranscribe2AudioMath.powerOfTwo(waveform[position ..< position + energyWindow]).mean().item(Float.self)
++            if energy < lowest { (lowest, best) = (energy, searchStart + offset) }
++        }
++        return best
++    }
++
++    struct ChunkJoiner {
++        private let language: String
++        private var first = true
++        private var totalBalance = 0
++        private var deferredChunks: [String] = []
++
++        init(language: String) { self.language = language }
++
++        var knownSeparator: String? {
++            if first || language == "zh" || language == "ja" { return "" }
++            return language == "auto" ? nil : " "
++        }
++
++        mutating func append(_ text: String, isLast: Bool) -> String {
++            if language == "auto" { totalBalance += CohereTranscribe2Model.scriptBalance(text) }
++            if let separator = knownSeparator {
++                first = false
++                return separator + text
++            }
++            deferredChunks.append(text)
++            guard isLast else { return "" }
++            let separator = totalBalance > 0 ? "" : " "
++            return separator + deferredChunks.joined(separator: separator)
++        }
++    }
++
++    /// Positive when Chinese ideographs and Japanese kana outnumber other letters.
++    static func scriptBalance(_ text: String) -> Int {
++        text.unicodeScalars.reduce(0) { balance, scalar in
++            switch scalar.properties.generalCategory {
++            case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter:
++                return balance + (isChineseOrJapanese(scalar) ? 1 : -1)
++            default:
++                return balance
++            }
++        }
++    }
++
++    private static func isChineseOrJapanese(_ scalar: Unicode.Scalar) -> Bool {
++        let ranges: [ClosedRange<UInt32>] = [
++            0x4E00 ... 0x9FFF, 0x3400 ... 0x4DBF, 0x20000 ... 0x2A6DF, 0x2A700 ... 0x2B73F, 0x2B740 ... 0x2B81F,
++            0x2B820 ... 0x2CEAF, 0xF900 ... 0xFAFF, 0x2F800 ... 0x2FA1F,
++            0x3040 ... 0x309F, 0x30A0 ... 0x30FF, 0x31F0 ... 0x31FF, 0xFF66 ... 0xFF9F,
++        ]
++        return ranges.contains { $0.contains(scalar.value) }
++    }
++
++    // MARK: Loading
++
++    /// Accept both original Cohere and converted MLX keys and convolution layouts.
++    static func sanitize(_ weights: [String: MLXArray], tieWordEmbeddings: Bool,
++                         expectedShapes: [String: [Int]] = [:]) -> [String: MLXArray] {
++        var result: [String: MLXArray] = [:]
++        for (original, array) in weights {
++            if original.hasPrefix("preprocessor.") || original.hasSuffix("num_batches_tracked")
++                || (tieWordEmbeddings && original.hasPrefix("proj_out.")) { continue }
++            var key = original
++            if key.hasPrefix("encoder.") {
++                key = key.replacingOccurrences(of: "encoder.pre_encode.conv.", with: "encoder.subsampler.layers.")
++                    .replacingOccurrences(of: "encoder.pre_encode.out.", with: "encoder.subsampler.linear.")
++                    .replacingOccurrences(of: "encoder.final_norm.", with: "encoder.out_norm.")
++                for (source, target) in [("linear_q", "q_proj"), ("linear_k", "k_proj"), ("linear_v", "v_proj"), ("linear_out", "o_proj")] {
++                    key = key.replacingOccurrences(of: ".self_attn.\(source).", with: ".self_attn.\(target).")
++                }
++                key = "model." + key.replacingOccurrences(of: ".conv.batch_norm.", with: ".conv.norm.")
++            } else if key.hasPrefix("transf_decoder._decoder.") {
++                key = key.replacingOccurrences(of: "transf_decoder._decoder.", with: "model.decoder.")
++                for (source, target) in [("embedding.token_embedding", "embed_tokens"), ("encoder_bridge", "proj"),
++                                         ("final_norm", "norm"), ("self_norm", "input_layernorm"), ("self_attention", "self_attn"),
++                                         ("cross_norm", "post_attention_layernorm"), ("cross_attention", "encoder_attn"),
++                                         ("ffn_norm", "final_layernorm"), ("ffn", "mlp")] {
++                    key = key.replacingOccurrences(of: ".\(source).", with: ".\(target).")
++                }
++            } else if key.hasPrefix("aux_ctc.heads.") {
++                key = key.replacingOccurrences(of: #"aux_ctc\.heads\.(\d+)\.net\.1\."#,
++                                               with: "word_timestamp_head.$1.", options: .regularExpression)
++            } else if key.hasPrefix("aux_ctc.boundary_head.") {
++                key = key.replacingOccurrences(of: "aux_ctc.boundary_head.", with: "word_boundary_head.")
++                for (source, target) in [("enc_proj", "encoder_projection"), ("mel_proj", "mel_projection"),
++                                         ("pw", "pointwise_conv"), ("out", "classifier")] {
++                    key = key.replacingOccurrences(of: ".\(source).", with: ".\(target).")
++                }
++                if key == "word_boundary_head.sub" { key = "word_boundary_head.subframe_embeddings" }
++            }
++            var value = array
++            if let shape = expectedShapes[key], shape != value.shape {
++                if value.ndim == 3 { value = value.transposed(0, 2, 1) }
++                else if value.ndim == 4 { value = value.transposed(0, 2, 3, 1) }
++            }
++            if key.hasPrefix("word_boundary_head.") || key.hasPrefix("word_timestamp_head.") { value = value.asType(.float32) }
++            result[key] = value
++        }
++        return result
++    }
++
++    public static func fromPretrained(_ modelRepo: String, hfToken: String? = nil, cache: HubCache = .default) async throws
++        -> CohereTranscribe2Model
++    {
++        guard let repo = Repo.ID(rawValue: modelRepo) else { throw STTModelError.invalidRepositoryID(modelRepo) }
++        let directory = try await ModelUtils.resolveOrDownloadModel(
++            repoID: repo, requiredExtension: ".safetensors", hfToken: hfToken, cache: cache)
++        return try await fromModelDirectory(directory)
++    }
++
++    public static func fromModelDirectory(_ directory: URL) async throws -> CohereTranscribe2Model {
++        let config = try JSONDecoder().decode(
++            CohereTranscribe2Config.self, from: Data(contentsOf: directory.appendingPathComponent("config.json")))
++        if let alignment = config.alignment {
++            let indices = [alignment.timestampLayer, alignment.boundaryLayer].compactMap { $0 }
++            guard indices.allSatisfy((0..<config.encoder.numHiddenLayers).contains) else {
++                throw STTError.invalidInput("Alignment layer index is outside the encoder")
++            }
++        }
++        let model = CohereTranscribe2Model(config)
++        let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
++            .filter { $0.lastPathComponent.hasPrefix("model") && $0.pathExtension == "safetensors" }
++            .sorted { $0.lastPathComponent < $1.lastPathComponent }
++        guard !files.isEmpty else {
++            throw STTError.modelNotInitialized("No Cohere Transcribe 2 safetensors in \(directory.path)")
++        }
++        var weights: [String: MLXArray] = [:]
++        for file in files { weights.merge(try MLX.loadArrays(url: file)) { _, new in new } }
++        let shapes = Dictionary(uniqueKeysWithValues: model.parameters().flattened().map { ($0.0, $0.1.shape) })
++        weights = sanitize(weights, tieWordEmbeddings: config.tieWordEmbeddings, expectedShapes: shapes)
++        if let quantization = config.perLayerQuantization {
++            quantize(model: model) { path, _ in
++                path.hasPrefix("word_boundary_head") || path.hasPrefix("word_timestamp_head")
++                    || weights["\(path).scales"] == nil ? nil : quantization.quantization(layer: path)?.asTuple
++            }
++        }
++        try model.update(parameters: ModuleParameters.unflattened(weights), verify: .all)
++        model.tokenizer = try await loadSTTTokenizer(from: directory)
++        if !model.wordTimestampHead.isEmpty, model.wordBoundaryHead != nil, let tokenizer = model.tokenizer {
++            model.wordAligner = try CohereTranscribe2WordAligner(
++                tokenizer: tokenizer, tokenizerJSON: Data(contentsOf: directory.appendingPathComponent("tokenizer.json")))
++        }
++        if let data = try? Data(contentsOf: directory.appendingPathComponent("processor_config.json")),
++           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
++           let extractor = json["feature_extractor"] as? [String: Any],
++           let dither = extractor["dither"] as? NSNumber
++        {
++            model.dither = dither.floatValue
++        }
++        model.train(false)
++        eval(model)
++        return model
++    }
++}
+diff --git a/Sources/MLXAudioSTT/Models/CohereTranscribe2/README.md b/Sources/MLXAudioSTT/Models/CohereTranscribe2/README.md
+new file mode 100644
+index 0000000..6b45c25
+--- /dev/null
++++ b/Sources/MLXAudioSTT/Models/CohereTranscribe2/README.md
+@@ -0,0 +1,92 @@
++# Cohere Transcribe 2
++
++Swift support for Cohere Transcribe 2 and Nano (`cohere_asr_v2`) in `MLXAudioSTT`,
++including word timestamps and clean/verbatim transcription. It differs from
++[Cohere Transcribe 03-2026](../CohereTranscribe/README.md): the Conformer encoder uses RoPE and
++RMSNorm, and the decoder has grouped-query self-attention, with q/k RMSNorm throughout.
++
++## Checkpoints
++
++Both original Cohere checkpoints and converted MLX checkpoints can be loaded:
++
++- [`CohereLabs/cohere-transcribe-2.0`](https://huggingface.co/CohereLabs/cohere-transcribe-2.0) (2B)
++- [`CohereLabs/cohere-transcribe-2.0-nano`](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) (450M)
++- [`nativ-community/cohere-transcribe-2.0-8bit`](https://huggingface.co/nativ-community/cohere-transcribe-2.0-8bit)
++- [`nativ-community/cohere-transcribe-2.0-nano-8bit`](https://huggingface.co/nativ-community/cohere-transcribe-2.0-nano-8bit)
++
++The Nativ Community variants use suffixes `bf16`, `4bit`, `5bit`, `6bit`, and `8bit`.
++The two alignment heads remain in float32 for every precision.
++
++Languages: ar, de, el, en, es, fr, it, ja, ko, nl, pl, pt, vi, zh, or `auto` (the default).
++
++## Swift
++
++```swift
++import MLXAudioCore
++import MLXAudioSTT
++
++let (_, audio) = try loadAudioArray(from: audioURL, sampleRate: 16000)
++let model = try await CohereTranscribe2Model.fromPretrained(
++    "nativ-community/cohere-transcribe-2.0-nano-8bit")
++let parameters = STTGenerateParameters(maxTokens: 1024, temperature: 0, language: "en")
++let options = CohereTranscribe2Options(transcriptMode: .clean, wordTimestamps: true)
++let output = try model.generate(audio: audio, generationParameters: parameters, options: options)
++print(output.text)
++for segment in output.segments ?? [] {
++    for word in segment["words"] as? [[String: Any]] ?? [] {
++        print(word["word"]!, word["start"]!, word["end"]!)
++    }
++}
++```
++
++`STT.loadModel(modelRepo:)` selects this model from the checkpoint's `model_type`.
++It accepts a repository ID or a local checkpoint directory.
++The standard `generate` method uses verbatim text with timestamps disabled.
++The model-specific overload above throws errors for invalid input or impossible alignment.
++It throws `CancellationError` when cancelled. The nonthrowing protocol method returns an
++empty result on cancellation. Audio shorter than one 10 ms feature frame produces an empty transcript.
++
++`generateStream(audio:generationParameters:options:)` accepts the same controls. It streams
++tokens for an explicit language and for the first chunk in `auto` mode. For longer recordings
++in `auto` mode, it emits the remaining chunks together once the entire transcript determines
++their separator, matching Python. The final result contains all segments and word times.
++
++## CLI
++
++Build with the repository's precise Metal configuration:
++
++```sh
++xcodebuild build -scheme mlx-audio-swift-stt -configuration Release \
++  -destination 'platform=macOS' -xcconfig Config/MLX.xcconfig
++```
++
++The settings must also reach `mlx-swift` when embedding the model in an Xcode app.
++Xcode's default fast math can change BF16 encoder outputs and word boundaries.
++For Python comparisons, use the same checkpoint, MLX version, 16 kHz audio,
++explicit language, transcript mode, and greedy decoding (`temperature: 0`).
++
++```sh
++mlx-audio-swift-stt \
++  --model nativ-community/cohere-transcribe-2.0-nano-8bit \
++  --audio recording.wav --output-path transcript --format json \
++  --language en --transcript-mode clean --word-timestamps
++```
++
++Add `--stream` to print text while decoding. The controls are also accepted in
++`--gen-kwargs '{"transcript_mode":"clean","word_timestamps":true}'`.
++JSON output preserves `segments[].words[]` with `word`, `text`, `start`, and `end` fields.
++SRT and VTT use chunk-level segments.
++
++## Audio and alignment
++
++- Waveform arrays default to 16 kHz. Set `CohereTranscribe2Options(inputSampleRate:)` to
++  resample other rates using the Python frontend's Kaiser filter. Both channels-last audio and channels-first audio with up to eight
++  channels are downmixed to mono. The CLI resamples input files automatically.
++- Audio longer than 35 s is cut at the quietest 0.1 s in the 5 s before each 35 s mark.
++  `maxTokens` applies to each chunk. Chunk text joins without spaces for Chinese and Japanese.
++  In `auto` mode, the majority script across the full recording determines the separator for every chunk.
++- Word times are seconds from the beginning of the complete recording, including across chunks.
++  They combine CTC alignment with the model's word-boundary head.
++- Use `.verbatim` to retain the model's verbatim transcription style, or `.clean` for its clean
++  transcription prompt. Both modes support timestamps and automatic language detection.
++- Timestamp requests fail explicitly if the checkpoint lacks alignment heads.
+diff --git a/Sources/MLXAudioTTS/Models/Confucius4/Confucius4Features.swift b/Sources/MLXAudioTTS/Models/Confucius4/Confucius4Features.swift
+index fa12f33..effc41d 100644
+--- a/Sources/MLXAudioTTS/Models/Confucius4/Confucius4Features.swift
++++ b/Sources/MLXAudioTTS/Models/Confucius4/Confucius4Features.swift
+@@ -5,44 +5,8 @@ import MLXAudioCore
+ import MLXFFT
+ 
+ struct Confucius4Features {
+-    /// Kaiser-best polyphase FIR, matching scipy.signal.resample_poly with
+-    /// edge extension and the reference's 64-zero, high-attenuation filter.
+     static func resample(_ samples: [Float], from source: Int, to target: Int) -> [Float] {
+-        guard source != target, !samples.isEmpty else { return samples }
+-        func gcd(_ a: Int, _ b: Int) -> Int { b == 0 ? a : gcd(b, a % b) }
+-        func i0(_ value: Double) -> Double {
+-            var term = 1.0, sum = 1.0
+-            for i in 1...80 {
+-                term *= value * value / (4 * Double(i * i)); sum += term
+-                if term < sum * 1e-16 { break }
+-            }
+-            return sum
+-        }
+-        let divisor = gcd(source, target), up = target / divisor, down = source / divisor
+-        let half = 64 * max(up, down), cutoff = 0.9475937167399596 / Double(max(up, down)), beta = 14.769656459379492
+-        let denominator = i0(beta)
+-        var filter = (0...(2 * half)).map { i -> Double in
+-            let offset = Double(i - half), argument = cutoff * offset
+-            let sinc = argument == 0 ? 1 : sin(Double.pi * argument) / (Double.pi * argument)
+-            let radius = offset / Double(half)
+-            return cutoff * sinc * i0(beta * sqrt(max(0, 1 - radius * radius))) / denominator
+-        }
+-        let scale = Double(up) / filter.reduce(0, +)
+-        for i in filter.indices { filter[i] *= scale }
+-        let count = (samples.count * up + down - 1) / down
+-        var output = [Float](repeating: 0, count: count)
+-        for n in 0..<count {
+-            let center = n * down + half
+-            let first = Int(ceil(Double(center - 2 * half) / Double(up)))
+-            let last = center / up
+-            var value = 0.0
+-            for k in first...last {
+-                let tap = center - k * up
+-                value += Double(samples[min(max(k, 0), samples.count - 1)]) * filter[tap]
+-            }
+-            output[n] = Float(value)
+-        }
+-        return output
++        kaiserResampleAudio(samples, from: source, to: target)
+     }
+ 
+     static func fbank(_ audio: MLXArray, mel: MLXArray, window: MLXArray) -> MLXArray {
+diff --git a/Sources/Tools/mlx-audio-swift-stt/App.swift b/Sources/Tools/mlx-audio-swift-stt/App.swift
+index 776008e..dc5bc7b 100644
+--- a/Sources/Tools/mlx-audio-swift-stt/App.swift
++++ b/Sources/Tools/mlx-audio-swift-stt/App.swift
+@@ -9,6 +9,7 @@ enum AppError: Error, LocalizedError, CustomStringConvertible {
+     case missingTextForForcedAlignment
+     case streamUnsupportedForForcedAligner
+     case invalidGenKwargs(String)
++    case cohereOptionsUnsupported
+ 
+     var errorDescription: String? { description }
+ 
+@@ -24,6 +25,8 @@ enum AppError: Error, LocalizedError, CustomStringConvertible {
+             "--stream is not supported for forced aligner models."
+         case .invalidGenKwargs(let value):
+             "Invalid --gen-kwargs JSON: \(value)"
++        case .cohereOptionsUnsupported:
++            "--word-timestamps and --transcript-mode require Cohere Transcribe 2."
+         }
+     }
+ }
+@@ -83,6 +86,12 @@ private struct Options {
+     var chunkDuration: Float = 30.0
+     var frameThreshold = 25
+     var stream = false
++    var wordTimestamps = false
++    var transcriptMode: CohereTranscribe2Options.TranscriptMode?
++
++    var cohereOptions: CohereTranscribe2Options {
++        .init(transcriptMode: transcriptMode ?? .verbatim, wordTimestamps: wordTimestamps)
++    }
+     var prefillStepSize = 2048
+     var genKwargsRaw: String? = nil
+     var text = ""
+@@ -140,6 +149,14 @@ private struct Options {
+                 options.frameThreshold = value
+             case "--stream":
+                 options.stream = true
++            case "--word-timestamps":
++                options.wordTimestamps = true
++            case "--transcript-mode":
++                guard let v = it.next() else { throw CLIError.missingValue(arg) }
++                guard let mode = CohereTranscribe2Options.TranscriptMode(rawValue: v.lowercased()) else {
++                    throw CLIError.invalidValue(arg, v)
++                }
++                options.transcriptMode = mode
+             case "--prefill-step-size":
+                 guard let v = it.next() else { throw CLIError.missingValue(arg) }
+                 guard let value = Int(v) else { throw CLIError.invalidValue(arg, v) }
+@@ -200,6 +217,15 @@ private struct Options {
+                 if let v = asInt(value) { topK = v }
+             case "stream":
+                 if let v = value as? Bool { stream = v }
++            case "word_timestamps":
++                guard let v = value as? Bool else { throw CLIError.invalidValue(key, "\(value)") }
++                wordTimestamps = v
++            case "transcript_mode":
++                guard let v = value as? String,
++                      let mode = CohereTranscribe2Options.TranscriptMode(rawValue: v.lowercased()) else {
++                    throw CLIError.invalidValue(key, "\(value)")
++                }
++                transcriptMode = mode
+             case "text":
+                 if let v = value as? String { text = v }
+             case "verbose":
+@@ -241,6 +267,8 @@ private struct Options {
+               --chunk-duration <float>      Chunk duration seconds. Default: 30.0
+               --frame-threshold <int>       Accepted for compatibility (currently unused). Default: 25
+               --stream                      Stream token output while generating
++              --word-timestamps             Include word times in JSON segments (Cohere Transcribe 2)
++              --transcript-mode <mode>      verbatim (default) or clean (Cohere Transcribe 2)
+               --prefill-step-size <int>     Accepted for compatibility (currently unused). Default: 2048
+               --gen-kwargs <json>           Additional kwargs JSON.
+                                             Recognized keys: max_tokens, language, chunk_duration,
+@@ -248,7 +276,7 @@ private struct Options {
+                                             repetition_penalty (Float, default 1.0 = greedy),
+                                             repetition_context_size (Int, default 32),
+                                             stream, text, verbose, prefill_step_size,
+-                                            frame_threshold
++                                            frame_threshold, word_timestamps, transcript_mode
+               --text <text>                 Alignment text (required for forced aligner models)
+               -h, --help                    Show this help
+             """
+@@ -277,7 +305,14 @@ enum App {
+ 
+         let model = try await loadModel(repo: options.model)
+         let (inputSampleRate, inputAudio) = try loadAudioArray(from: inputURL)
+-        let audio = try prepareAudioForSTT(inputAudio, inputSampleRate: inputSampleRate, targetSampleRate: model.sampleRate)
++        let audio: MLXArray
++        var cohereOptions = options.cohereOptions
++        if case .stt(let sttModel) = model, sttModel is CohereTranscribe2Model {
++            audio = inputAudio
++            cohereOptions.inputSampleRate = inputSampleRate
++        } else {
++            audio = try prepareAudioForSTT(inputAudio, inputSampleRate: inputSampleRate, targetSampleRate: model.sampleRate)
++        }
+ 
+         let startTime = CFAbsoluteTimeGetCurrent()
+ 
+@@ -300,6 +335,9 @@ enum App {
+         let output: STTOutput
+         switch model {
+         case .stt(let sttModel):
++            if (options.wordTimestamps || options.transcriptMode != nil) && !(sttModel is CohereTranscribe2Model) {
++                throw AppError.cohereOptionsUnsupported
++            }
+             var params = sttModel.defaultGenerationParameters
+             params = STTGenerateParameters(
+                 maxTokens: options.maxTokens,
+@@ -307,7 +345,7 @@ enum App {
+                 topP: options.topP ?? params.topP,
+                 topK: options.topK ?? params.topK,
+                 verbose: options.verbose,
+-                language: normalizeLanguage(options.language),
++                language: sttModel is CohereTranscribe2Model ? options.language : normalizeLanguage(options.language),
+                 chunkDuration: options.chunkDuration,
+                 minChunkDuration: options.minChunkDuration ?? params.minChunkDuration,
+                 repetitionPenalty: options.repetitionPenalty ?? params.repetitionPenalty,
+@@ -316,12 +354,16 @@ enum App {
+             )
+ 
+             if options.stream {
+-                output = try await runStreaming(model: sttModel, audio: audio, parameters: params)
++                output = try await runStreaming(model: sttModel, audio: audio, parameters: params,
++                                                cohereOptions: cohereOptions)
++            } else if let cohere = sttModel as? CohereTranscribe2Model {
++                output = try cohere.generate(audio: audio, generationParameters: params, options: cohereOptions)
+             } else {
+                 output = sttModel.generate(audio: audio, generationParameters: params)
+             }
+ 
+         case .forcedAligner(let aligner):
++            if options.wordTimestamps || options.transcriptMode != nil { throw AppError.cohereOptionsUnsupported }
+             if options.stream {
+                 throw AppError.streamUnsupportedForForcedAligner
+             }
+@@ -358,7 +400,7 @@ enum App {
+             print(String(format: "Prompt: %d tokens, %.3f tokens-per-sec", output.promptTokens, output.promptTps))
+             print(String(format: "Generation: %d tokens, %.3f tokens-per-sec", output.generationTokens, output.generationTps))
+             print(String(format: "Peak memory: %.2f GB", output.peakMemoryUsage))
+-            if !output.text.isEmpty {
++            if !options.stream, !output.text.isEmpty {
+                 print("Transcription:\n\(output.text.prefix(500))")
+             }
+         }
+@@ -367,7 +409,8 @@ enum App {
+     private static func runStreaming(
+         model: any STTGenerationModel,
+         audio: MLXArray,
+-        parameters: STTGenerateParameters
++        parameters: STTGenerateParameters,
++        cohereOptions: CohereTranscribe2Options
+     ) async throws -> STTOutput {
+         // Voxtral Realtime has a true online streaming session — feed audio as it
+         // arrives (480 ms chunks ~ the model's native transcription delay) instead of
+@@ -391,7 +434,10 @@ enum App {
+         var streamedText = ""
+         var emittedToken = false
+ 
+-        for try await event in model.generateStream(audio: audio, generationParameters: parameters) {
++        let stream = (model as? CohereTranscribe2Model).map {
++            $0.generateStream(audio: audio, generationParameters: parameters, options: cohereOptions)
++        } ?? model.generateStream(audio: audio, generationParameters: parameters)
++        for try await event in stream {
+             switch event {
+             case .token(let token):
+                 emittedToken = true
+@@ -410,6 +456,7 @@ enum App {
+         }
+ 
+         if let finalOutput {
++            if !emittedToken, !finalOutput.text.isEmpty { print(finalOutput.text) }
+             return finalOutput
+         }
+ 
+diff --git a/Tests/CohereTranscribe2Tests.swift b/Tests/CohereTranscribe2Tests.swift
+new file mode 100644
+index 0000000..90b231b
+--- /dev/null
++++ b/Tests/CohereTranscribe2Tests.swift
+@@ -0,0 +1,444 @@
++import Foundation
++import Hub
++import MLX
++import MLXAudioCore
++import MLXNN
++import Testing
++import Tokenizers
++
++@testable import MLXAudioSTT
++
++private let tinyCohere2ConfigJSON = #"""
++    {"model_type":"cohere_asr_v2","vocab_size":32,"tie_word_embeddings":true,"eos_token_id":3,
++     "decoder_start_token_id":5,
++     "encoder_config":{"hidden_size":16,"num_hidden_layers":2,"num_attention_heads":2,"intermediate_size":32,
++       "attention_bias":false,"mlp_bias":true,"rms_norm_eps":1e-6,
++       "rope_parameters":{"rope_type":"default","rope_theta":10000.0},"convolution_bias":true,
++       "conv_kernel_size":3,"subsampling_factor":8,"subsampling_conv_channels":4,
++       "subsampling_conv_kernel_size":3,"subsampling_conv_stride":2,"num_mel_bins":16},
++     "decoder_config":{"vocab_size":32,"hidden_size":8,"num_hidden_layers":2,"num_attention_heads":2,
++       "num_key_value_heads":1,"head_dim":4,"intermediate_size":16,"attention_bias":false,"mlp_bias":false,
++       "rms_norm_eps":1e-6,"rope_parameters":{"rope_type":"default","rope_theta":10000.0},
++       "max_position_embeddings":64,"encoder_hidden_size":16},
++     "quantization":{"group_size":64,"bits":8,"mode":"affine"}}
++    """#
++
++private let cohere2TestTokenizer = Data(#"""
++    {"model":{"type":"BPE","vocab":{"<unk>":0,"<0xE9>":1,"<0xA3>":2,"<0x9E>":3,"好":4},
++              "unk_token":"<unk>","byte_fallback":true,"merges":[]},
++     "added_tokens":[{"id":0,"content":"<unk>","special":true}],
++     "decoder":{"type":"ByteFallback"}}
++    """#.utf8)
++
++private func tinyCohere2Config() throws -> CohereTranscribe2Config {
++    try JSONDecoder().decode(CohereTranscribe2Config.self, from: Data(tinyCohere2ConfigJSON.utf8))
++}
++
++struct CohereTranscribe2Tests {
++    // With TF32 disabled, the CI GPU's maximum differences from the Python
++    // GPU fixtures were 0.000121 and 0.000167. CPU uses its own reference.
++    private func frontendTolerance(on device: Device) -> Float {
++        device == .cpu ? 1e-5 : 2e-4
++    }
++
++    private func precisionReference() throws -> [String: MLXArray] {
++        // Generated with Python MLX 0.32.4 and MLX_ENABLE_TF32=0, as in CI.
++        let url = try #require(Bundle.module.url(
++            forResource: "cohere2_precision", withExtension: "safetensors", subdirectory: "media"))
++        return try MLX.loadArrays(url: url)
++    }
++
++    @Test(arguments: [Device.gpu, .cpu])
++    func ditherMatchesPythonPreciseInverseErf(device: Device) throws {
++        try Device.withDefaultDevice(device) {
++            let reference = try precisionReference()
++            let expected = try #require(reference["noise"])
++            let actual = CohereTranscribe2AudioMath.normal(count: expected.size)
++            let error = MLX.abs(actual - expected).max().item(Float.self)
++            // Frozen references allow last-bit float32 rounding across CPU/GPU kernels.
++            #expect(error < 1e-6)
++        }
++    }
++
++    @Test(arguments: [Device.gpu, .cpu])
++    func frontendMatchesPythonThroughNormalization(device: Device) throws {
++        try Device.withDefaultDevice(device) {
++            let reference = try precisionReference()
++            let (actual, valid) = CohereTranscribe2Audio.features(
++                try #require(reference["audio"]), filters: CohereTranscribe2Audio.melFilterbank(numMels: 128))
++            #expect(valid == 100)
++            // Compare each backend to Python on that backend; CPU FFT/reduction kernels
++            // differ from Metal even with TF32 disabled.
++            let expected = try #require(reference[device == .cpu ? "features_cpu" : "features"])
++            #expect(actual.shape == expected.shape)
++            let error = MLX.abs(actual - expected).max().item(Float.self)
++            #expect(error < frontendTolerance(on: device))
++        }
++    }
++
++    @Test func decoderPrefillProjectionMatchesPython() throws {
++        let reference = try precisionReference()
++        let weight = try #require(reference["projection_weight"])
++        let hidden = try #require(reference["projection_hidden"])
++        let expected = try #require(reference["projection_logits"])
++        // Compare Python's full-prompt projection in the same float32 test mode.
++        let fullProjection = matmul(hidden, weight.T)[0..., -1, 0...]
++        let referenceError = MLX.abs(fullProjection - expected).max().item(Float.self)
++        #expect(referenceError < 1e-6)
++        for tied in [true, false] {
++            var config = try tinyCohere2Config()
++            config.tieWordEmbeddings = tied
++            let model = CohereTranscribe2Model(config)
++            if tied {
++                try model.model.decoder.embedTokens.update(parameters: ModuleParameters.unflattened([("weight", weight)]), verify: .all)
++            } else {
++                try #require(model.projOut).update(parameters: ModuleParameters.unflattened([("weight", weight)]), verify: .all)
++            }
++            #expect(MLX.all(model.decoderLogits(hidden) .== fullProjection).item(Bool.self))
++        }
++    }
++
++    @Test func configDecoding() throws {
++        let config = try tinyCohere2Config()
++        #expect(config.modelType == "cohere_asr_v2")
++        #expect(config.decoderStartTokenId == 5)
++        #expect(config.encoder.headDim == 8)
++        #expect(config.encoder.ropeTheta == 10000)
++        #expect(config.decoder.numKeyValueHeads == 1)
++        #expect(config.decoder.encoderHiddenSize == 16)
++        #expect(config.perLayerQuantization?.quantization?.bits == 8)
++    }
++
++    @Test func modelTypeFromRepository() {
++        #expect(STT.inferModelType(from: "mlx-community/cohere-transcribe-2.0-8bit") == "cohere_asr_v2")
++        #expect(STT.inferModelType(from: "mlx-community/cohere-transcribe-2.0-nano-8bit") == "cohere_asr_v2")
++        #expect(STT.inferModelType(from: "beshkenadze/cohere-transcribe-03-2026-mlx-fp16") == "cohere_asr")
++    }
++
++    @Test func featuresNormalizeTheCompleteFramesAndZeroTheRest() {
++        let audio = MLXRandom.normal([16_050], key: MLXRandom.key(7)) * 0.1
++        let filters = CohereTranscribe2Audio.melFilterbank(numMels: 16)
++        let (features, valid) = CohereTranscribe2Audio.features(audio, filters: filters)
++        // A centered STFT has one more frame than complete hops.
++        #expect(features.shape == [1, 101, 16])
++        #expect(valid == 100)
++        let head = features[0, ..<valid]
++        #expect(MLX.abs(head.mean(axis: 0)).max().item(Float.self) < 1e-4)
++        let std = MLX.sqrt(head.variance(axis: 0, ddof: 1))
++        #expect(MLX.abs(std - 1).max().item(Float.self) < 1e-3)
++        #expect(MLX.abs(features[0, valid...]).max().item(Float.self) == 0)
++    }
++
++    @Test(arguments: [Device.cpu, Device.gpu])
++    func frontendMatchesPythonReference(device: Device) throws {
++        // Synthetic audio and features from mlx-audio 972abd5 / MLX 0.32.4.
++        // Covers the window, mel-filter precision and reduction layout that affect CTC boundaries.
++        let url = try #require(Bundle.module.url(forResource: "cohere2_frontend", withExtension: "safetensors", subdirectory: "media"))
++        try Device.withDefaultDevice(device) {
++            let reference = try MLX.loadArrays(url: url)
++            let (features, valid) = CohereTranscribe2Audio.features(
++                try #require(reference["audio"]), filters: CohereTranscribe2Audio.melFilterbank(numMels: 128))
++            // Compare each backend to Python on that backend; CPU FFT/reduction kernels
++            // differ from Metal even with TF32 disabled.
++            let expected = try #require(reference[device == .cpu ? "features_cpu" : "features"])
++            #expect(valid == 5)
++            #expect(features.shape == expected.shape)
++            // A float32 ULP at a BF16 midpoint can change its rounded BF16 value;
++            // cross-device fixtures therefore compare the float32 features directly.
++            let error = MLX.abs(features - expected).max().item(Float.self)
++            #expect(error < frontendTolerance(on: device))
++        }
++    }
++
++    @Test func waveformHandlesBothChannelLayoutsAndSourceRate() throws {
++        let frames = MLXArray(0..<8000).asType(.float32) / 8000
++        let stereo = MLX.stacked([frames, -frames], axis: 0)
++        for input in [stereo, stereo.T] {
++            let mono = try CohereTranscribe2Audio.prepareWaveform(input, inputSampleRate: 8000)
++            #expect(mono.shape == [16000])
++            #expect(mono.abs().max().item(Float.self) == 0)
++        }
++        // mlx_audio.resample.resample_audio_array, including edge padding and a fractional last frame.
++        let resampled = try CohereTranscribe2Audio.prepareWaveform(MLXArray([Float(1), 0, -1, 0, 0.5]), inputSampleRate: 24000)
++        let expected = MLXArray([Float(0.95461148), -0.59969914, -0.18939112, 0.63895369])
++        #expect(resampled.shape == expected.shape)
++        #expect(MLX.abs(resampled - expected).max().item(Float.self) < 1e-7)
++        #expect(throws: STTError.self) {
++            try CohereTranscribe2Audio.prepareWaveform(frames, inputSampleRate: 0)
++        }
++    }
++
++    @Test func subsamplerLengthsUseFloorDivision() throws {
++        let config = try tinyCohere2Config()
++        let subsampler = CohereTranscribe2Subsampler(config.encoder)
++        // 101 frames, 100 valid: 100 → 50 → 25 → 13, while the output has 13 frames.
++        let (out, lengths) = subsampler(MLXArray.ones([1, 101, 16]), lengths: MLXArray([Int32(100)]))
++        #expect(out.shape == [1, 13, 16])
++        #expect(lengths.asArray(Int32.self) == [13])
++        // 96 valid: 96 → 48 → 24 → 12, where exact division would keep a 13th frame.
++        #expect(subsampler(MLXArray.ones([1, 101, 16]), lengths: MLXArray([Int32(96)])).1.asArray(Int32.self) == [12])
++    }
++
++    @Test func decoderCacheMatchesAFullPass() throws {
++        let config = try tinyCohere2Config()
++        let model = CohereTranscribe2Model(config)
++        model.train(false)
++        let features = MLXRandom.normal([1, 81, 16], key: MLXRandom.key(1))
++        let (encoded, valid) = model.model.encoder(features, lengths: MLXArray([Int32(80)]))
++        #expect(encoded.shape == [1, 11, 16])
++        let memory = model.model.decoder.proj(encoded)
++        let mask = valid[0..., .newAxis, .newAxis, 0...]
++        let ids: [Int32] = [5, 7, 9, 11, 13]
++        let layers = model.model.decoder.layers
++
++        let full = model.model.decoder(
++            MLXArray(ids).reshaped(1, -1), memory: memory, memoryMask: mask,
++            cache: layers.map { _ in KVCacheSimple() }, crossCache: layers.map { _ in CohereTranscribe2CrossCache() })
++
++        let cache: [KVCache] = layers.map { _ in KVCacheSimple() }
++        let crossCache = layers.map { _ in CohereTranscribe2CrossCache() }
++        var stepped = model.model.decoder(
++            MLXArray(Array(ids[..<3])).reshaped(1, -1), memory: memory, memoryMask: mask,
++            cache: cache, crossCache: crossCache)
++        for id in ids[3...] {
++            stepped = model.model.decoder(
++                MLXArray([id]).reshaped(1, 1), memory: memory, memoryMask: mask, cache: cache, crossCache: crossCache)
++        }
++        // The cached steps see the same history as one pass, up to the attention kernels' rounding...
++        #expect(MLX.abs(full[0, -1] - stepped[0, -1]).max().item(Float.self) < 1e-2)
++        // ...and far from a step that has none.
++        let alone = model.model.decoder(
++            MLXArray([ids[4]]).reshaped(1, 1), memory: memory, memoryMask: mask,
++            cache: layers.map { _ in KVCacheSimple() }, crossCache: layers.map { _ in CohereTranscribe2CrossCache() })
++        #expect(MLX.abs(full[0, -1] - alone[0, -1]).max().item(Float.self) > 0.1)
++        #expect(model.model.decoder.embedTokens.asLinear(full).shape == [1, 5, 32])
++    }
++
++    @Test func longAudioIsCutAtTheQuietestPointBefore35Seconds() {
++        var samples = [Float](repeating: 0.5, count: 50 * 16000)
++        let quiet = 32 * 16000
++        for i in quiet ..< quiet + 1600 { samples[i] = 0 }
++        let waveform = MLXArray(samples)
++        #expect(CohereTranscribe2Model.chunkEnd(waveform, from: 0) == quiet)
++        #expect(CohereTranscribe2Model.chunkEnd(waveform, from: quiet) == 50 * 16000)
++    }
++
++    @Test func chineseAndJapaneseJoinWithoutSpaces() {
++        for language in ["zh", "ja", "en", "auto"] {
++            var joiner = CohereTranscribe2Model.ChunkJoiner(language: language)
++            #expect(joiner.knownSeparator == "")
++            #expect(joiner.append("你好", isLast: false) == "你好")
++            #expect(joiner.knownSeparator == (language == "auto" ? nil : language == "en" ? " " : ""))
++            let second = joiner.append("世界", isLast: false)
++            let third = joiner.append("university", isLast: true)
++            if language == "auto" {
++                #expect(second.isEmpty)
++                #expect(third == " 世界 university")
++            } else {
++                #expect(second == (language == "en" ? " 世界" : "世界"))
++                #expect(third == (language == "en" ? " university" : "university"))
++            }
++        }
++    }
++
++    @Test func cancelledGenerationThrowsAndProtocolReturnsEmpty() async throws {
++        try await Task {
++            let model = CohereTranscribe2Model(try tinyCohere2Config())
++            let audio = MLXArray.zeros([16000])
++            withUnsafeCurrentTask { $0?.cancel() }
++            #expect(throws: CancellationError.self) {
++                try model.generate(audio: audio, options: .init())
++            }
++            let output = model.generate(audio: audio, generationParameters: model.defaultGenerationParameters)
++            #expect(output.segments?.isEmpty == true)
++            #expect(output.generationTokens == 0)
++        }.value
++    }
++
++    @Test func sanitizePreservesFloat32AlignmentHeadsAndMapsOriginalConvolutions() {
++        let weights: [String: MLXArray] = [
++            "model.decoder.norm.weight": .ones([8]),
++            "aux_ctc.boundary_head.out.weight": .ones([2, 4, 1], dtype: .bfloat16),
++            "aux_ctc.heads.8.net.1.weight": .ones([4, 4, 1], dtype: .bfloat16),
++            "encoder.pre_encode.conv.0.weight": .ones([4, 1, 3, 3]),
++            "preprocessor.featurizer.window": .ones([400]),
++            "proj_out.weight": .ones([32, 8]),
++        ]
++        let output = CohereTranscribe2Model.sanitize(weights, tieWordEmbeddings: true, expectedShapes: [
++            "word_boundary_head.classifier.weight": [2, 1, 4],
++            "word_timestamp_head.8.weight": [4, 1, 4],
++            "model.encoder.subsampler.layers.0.weight": [4, 3, 3, 1],
++        ])
++        #expect(output.count == 4)
++        #expect(output["word_boundary_head.classifier.weight"]?.shape == [2, 1, 4])
++        #expect(output["word_timestamp_head.8.weight"]?.dtype == .float32)
++        #expect(output["model.encoder.subsampler.layers.0.weight"]?.shape == [4, 3, 3, 1])
++    }
++
++    @Test func alignmentConfigurationAndHeadShapes() throws {
++        var config = try tinyCohere2Config()
++        config.alignment = try JSONDecoder().decode(CohereTranscribe2AlignmentConfig.self, from: Data(#"{"word_timestamp_layer":0,"word_boundary_layer":1,"vocab_size":20,"hidden_size":8}"#.utf8))
++        let model = CohereTranscribe2Model(config)
++        let shapes = Dictionary(uniqueKeysWithValues: model.parameters().flattened().map { ($0.0, $0.1.shape) })
++        #expect(shapes["word_timestamp_head.0.weight"] == [20, 1, 16])
++        #expect(shapes["word_boundary_head.subframe_embeddings"] == [8, 8])
++        let features = MLXRandom.normal([1, 81, 16], key: MLXRandom.key(3))
++        let (_, _, states) = model.model.encoder.encode(features, lengths: MLXArray([Int32(80)]), capture: [0, 1])
++        let head = try #require(model.wordBoundaryHead)
++        let boundary = head(try #require(states[1]), features: features[0..., ..<80, 0...])
++        #expect(boundary.shape == [1, 80, 2])
++        #expect(MLX.isNaN(boundary).any().item(Bool.self) == false)
++    }
++
++    @Test func alignmentNormalizationMatchesReference() {
++        #expect(CohereTranscribe2WordAligner.normalizeText("Straße İΣς K ﬃ １２.３!") == "strasse i̇σσ k ffi 12.3")
++        #expect(CohereTranscribe2WordAligner.normalizeText("你好 世界。", language: "zh") == "你好世界")
++        #expect(CohereTranscribe2WordAligner.normalizeText("一.二 ¹.²") == "一二 1.2")
++        #expect(CohereTranscribe2WordAligner.normalizePiece("▁HELLO!") == "▁hello")
++        #expect(CohereTranscribe2WordAligner.normalizePiece("<0xE2>") == "<0xE2>")
++        #expect(CohereTranscribe2WordAligner.normalizePiece("▁!?") == "")
++    }
++
++    @Test func partialAlignmentCheckpointLoadsModelShardsOnly() async throws {
++        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
++        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
++        defer { try? FileManager.default.removeItem(at: directory) }
++        var json = try #require(JSONSerialization.jsonObject(with: Data(tinyCohere2ConfigJSON.utf8)) as? [String: Any])
++        json["alignment_head_config"] = ["word_timestamp_layer": 0]
++        json["word_timestamp_vocab_size"] = 12
++        var encoder = try #require(json["encoder_config"] as? [String: Any])
++        encoder["head_dim"] = 4
++        json["encoder_config"] = encoder
++        let configData = try JSONSerialization.data(withJSONObject: json)
++        try configData.write(to: directory.appendingPathComponent("config.json"))
++        let config = try JSONDecoder().decode(CohereTranscribe2Config.self, from: configData)
++        let parameters = CohereTranscribe2Model(config).parameters().flattened()
++        #expect(config.encoder.headDim == 4)
++        #expect(parameters.contains { $0.0 == "word_timestamp_head.0.weight" && $0.1.shape == [12, 1, 16] })
++        let split = parameters.count / 2
++        try MLX.save(arrays: Dictionary(uniqueKeysWithValues: parameters.prefix(split)),
++                     url: directory.appendingPathComponent("model-00001-of-00002.safetensors"))
++        try MLX.save(arrays: Dictionary(uniqueKeysWithValues: parameters.dropFirst(split)),
++                     url: directory.appendingPathComponent("model-00002-of-00002.safetensors"))
++        try MLX.save(arrays: ["other": MLXArray(1)], url: directory.appendingPathComponent("extras.safetensors"))
++        try cohere2TestTokenizer.write(to: directory.appendingPathComponent("tokenizer.json"))
++        try Data(#"{"tokenizer_class":"TokenizersBackend","unk_token":"<unk>"}"#.utf8)
++            .write(to: directory.appendingPathComponent("tokenizer_config.json"))
++        let model = try await CohereTranscribe2Model.fromModelDirectory(directory)
++        #expect(!model.supportsWordTimestamps)
++        let audio = MLXArray.zeros([100])
++        let empty = try model.generate(audio: audio, options: .init())
++        #expect(empty.segments?.isEmpty == true)
++        #expect(empty.promptTokens == 0 && empty.generationTokens == 0)
++        #expect(throws: STTError.self) {
++            try model.generate(audio: audio, options: .init(wordTimestamps: true))
++        }
++    }
++
++    @Test func cjkAlignmentPreservesEachByteFallbackCharacter() throws {
++        let json = try #require(JSONSerialization.jsonObject(with: cohere2TestTokenizer) as? [NSString: Any])
++        let tokenizer = try AutoTokenizer.from(
++            tokenizerConfig: ["tokenizer_class": "TokenizersBackend", "unk_token": "<unk>"],
++            tokenizerData: Config(json))
++        let aligner = try CohereTranscribe2WordAligner(tokenizer: tokenizer, tokenizerJSON: cohere2TestTokenizer)
++        for language in ["zh", "ja"] {
++            let words = try aligner.align(
++                text: "飞飞好", language: language, logits: .zeros([16, aligner.vocabulary.count + 1]),
++                boundaries: .zeros([128, 2]), length: 128, offset: 0, subsamplingFactor: 8)
++            #expect(words.compactMap { $0["word"] as? String } == ["飞", "飞", "好"])
++        }
++    }
++
++    @Test func ctcRepeatedLabelsAndTiesMatchReference() throws {
++        let zeros = [Float](repeating: 0, count: 16)
++        let repeated = try CohereTranscribe2WordAligner.ctcSpans(logits: zeros, classes: 4, labels: [1, 1], blank: 3)
++        #expect(repeated.map { [$0.0, $0.1] } == [[0, 1], [2, 3]])
++        let distinct = try CohereTranscribe2WordAligner.ctcSpans(logits: zeros, classes: 4, labels: [1, 2], blank: 3)
++        #expect(distinct.map { [$0.0, $0.1] } == [[0, 1], [1, 2]])
++        #expect(throws: (any Error).self) {
++            try CohereTranscribe2WordAligner.ctcSpans(logits: Array(zeros.prefix(8)), classes: 4, labels: [1, 1], blank: 3)
++        }
++    }
++
++    @Test func boundaryRefinementMatchesReferenceAndRejectsImpossibleDurations() throws {
++        var starts = [Double](repeating: -10, count: 32), ends = starts
++        starts[3] = 0; starts[17] = 0; ends[12] = 0; ends[26] = 0
++        let result = try CohereTranscribe2WordAligner.placeBoundaries(
++            startScores: starts, endScores: ends, anchors: [(0, 8), (16, 24)])
++        #expect(result.map { [$0.0, $0.1] } == [[3, 12], [17, 26]])
++        #expect(throws: (any Error).self) {
++            try CohereTranscribe2WordAligner.placeBoundaries(startScores: [0, 0], endScores: [0, 0], anchors: [(0, 1)])
++        }
++    }
++}
++
++/// Opt-in: set COHERE_TRANSCRIBE2_MODEL_DIR to a downloaded MLX checkpoint, such as
++/// mlx-community/cohere-transcribe-2.0-nano-8bit. Never downloads in CI.
++struct CohereTranscribe2CheckpointTests {
++    @Test(.enabled(if: ProcessInfo.processInfo.environment["COHERE_TRANSCRIBE2_MODEL_DIR"] != nil))
++    func transcribesTheTestRecording() async throws {
++        let path = try #require(ProcessInfo.processInfo.environment["COHERE_TRANSCRIBE2_MODEL_DIR"])
++        let loaded = try await STT.loadModel(modelRepo: path)
++        let model = try #require(loaded as? CohereTranscribe2Model)
++        #expect(model.supportsWordTimestamps)
++        #expect(try model.promptTokens(language: "en") == [13764, 7, 4, 5, 221, 62])
++        #expect(try model.promptTokens(language: "auto") == [13764, 7, 4, 5, 221, 21])
++        #expect(try model.promptTokens(language: "en", transcriptMode: "clean") != model.promptTokens(language: "en"))
++
++        let url = try #require(Bundle.module.url(forResource: "multi_speaker", withExtension: "wav", subdirectory: "media"))
++        let (_, audio) = try loadAudioArray(from: url, sampleRate: model.sampleRate)
++        let parameters = STTGenerateParameters(maxTokens: 512, temperature: 0, topP: 1, language: "en")
++        let options = CohereTranscribe2Options(wordTimestamps: true)
++        let empty = try model.generate(audio: MLXArray.zeros([159]), generationParameters: parameters, options: options)
++        #expect(empty.segments?.isEmpty == true && empty.generationTokens == 0)
++        let output = try model.generate(audio: audio, generationParameters: parameters, options: options)
++        #expect(output.text.contains("This is Diane in New Jersey."))
++        #expect(output.text.contains("originally from Chicago"))
++
++        var streamed = ""
++        var result: STTOutput?
++        for try await event in model.generateStream(audio: audio, generationParameters: parameters, options: options) {
++            switch event {
++            case .token(let token): streamed += token
++            case .result(let output): result = output
++            default: break
++            }
++        }
++        #expect(result?.text == output.text)
++        #expect(streamed == output.text)
++        let words = try #require(output.segments?.first?["words"] as? [[String: Any]])
++        #expect(!words.isEmpty)
++        let streamedWords = try #require(result?.segments?.first?["words"] as? [[String: Any]])
++        #expect(NSDictionary(dictionary: ["words": words]).isEqual(to: ["words": streamedWords]))
++
++        // 90 s: three chunks, cut where the recording repeats.
++        let long = try model.generate(audio: MLX.concatenated([audio, audio, audio]), generationParameters: parameters, options: options)
++        #expect(long.segments?.count == 3)
++        #expect(long.text == [output.text, output.text, output.text].joined(separator: " "))
++        for segment in long.segments ?? [] {
++            let start = try #require(segment["start"] as? Double)
++            let end = try #require(segment["end"] as? Double)
++            let words = try #require(segment["words"] as? [[String: Any]])
++            var previousEnd = start
++            for word in words {
++                let wordStart = try #require(word["start"] as? Double)
++                let wordEnd = try #require(word["end"] as? Double)
++                #expect(wordStart >= previousEnd - 0.001)
++                #expect(wordEnd >= wordStart + 0.059)
++                #expect(wordEnd <= end + 0.001)
++                previousEnd = wordEnd
++            }
++        }
++
++        await Task {
++            var sawToken = false
++            #expect(throws: CancellationError.self) {
++                try model.transcribe(audio, parameters: parameters, options: options) { _ in
++                    sawToken = true
++                    withUnsafeCurrentTask { $0?.cancel() }
++                }
++            }
++            #expect(sawToken)
++        }.value
++    }
++}
+diff --git a/Tests/StableAudio3Tests.swift b/Tests/StableAudio3Tests.swift
+index 6e57937..f88e7d3 100644
+--- a/Tests/StableAudio3Tests.swift
++++ b/Tests/StableAudio3Tests.swift
+@@ -211,24 +211,46 @@ struct StableAudio3Tests {
+ 
+     @Test func slidingWindowAttentionEqualsBandLimitedDenseAttention() {
+         let length = 5 * 17
+-        let attention = StableAudio3DifferentialAttention(dim: 128, slidingWindow: true)
+-        let x = MLXRandom.normal([1, length, 128], key: MLXRandom.key(0))
+-        let parts = split(attention.toQKV(x), parts: 5, axis: -1).map(stableAudio3ToHeads)
+-        let positions = MLXArray(0 ..< length)
+-        let band = abs(positions.expandedDimensions(axis: 1) - positions.expandedDimensions(axis: 0)) .<= 17
+-        func dense(_ query: MLXArray, _ keys: MLXArray) -> MLXArray {
+-            MLXFast.scaledDotProductAttention(
+-                queries: stableAudio3Rope(attention.qNorm(query)),
+-                keys: stableAudio3Rope(attention.kNorm(keys)),
+-                values: parts[2],
+-                scale: stableAudio3AttentionScale,
+-                mask: .array(band)
+-            )
++        let attention = withRandomState(MLXRandom.RandomState(seed: 0)) {
++            StableAudio3DifferentialAttention(dim: 128, slidingWindow: true)
+         }
+-        expectClose(
+-            attention.attendWindowed(parts[0], parts[1], parts[2], parts[3], parts[4]),
+-            dense(parts[0], parts[1]) - dense(parts[3], parts[4]),
+-            tolerance: 1e-4)
++        // Fixed projected inputs isolate window/mask correctness from projection kernels.
++        let parts = (0..<5).map {
++            MLXRandom.normal([1, 2, length, 64], key: MLXRandom.key(UInt64($0)))
++        }
++        eval(parts)
++        func outputs(on device: Device) -> (windowed: MLXArray, dense: MLXArray, narrower: MLXArray) {
++            Device.withDefaultDevice(device) {
++                let positions = MLXArray(0 ..< length)
++                let distance = abs(positions.expandedDimensions(axis: 1) - positions.expandedDimensions(axis: 0))
++                func dense(radius: Int) -> MLXArray {
++                    func attend(_ query: MLXArray, _ keys: MLXArray) -> MLXArray {
++                        MLXFast.scaledDotProductAttention(
++                            queries: stableAudio3Rope(attention.qNorm(query)),
++                            keys: stableAudio3Rope(attention.kNorm(keys)),
++                            values: parts[2], scale: stableAudio3AttentionScale,
++                            mask: .array(distance .<= radius))
++                    }
++                    return attend(parts[0], parts[1]) - attend(parts[3], parts[4])
++                }
++                let windowed = attention.attendWindowed(parts[0], parts[1], parts[2], parts[3], parts[4])
++                let full = dense(radius: 17), narrower = dense(radius: 16)
++                eval(windowed, full, narrower)
++                return (windowed, full, narrower)
++            }
++        }
++        let cpu = outputs(on: .cpu), gpu = outputs(on: .gpu)
++        let cpuError = abs(cpu.windowed - cpu.dense).max().item(Float.self)
++        let windowedError = abs(gpu.windowed - cpu.windowed).max().item(Float.self)
++        let denseError = abs(gpu.dense - cpu.dense).max().item(Float.self)
++        let wrongWindowError = abs(cpu.narrower - cpu.dense).max().item(Float.self)
++        // Keep window/mask equivalence strict on CPU. GPU layouts can select
++        // different TF32 kernels; bound both against that independent reference.
++        #expect(cpuError < 1e-5)
++        #expect(windowedError < 1e-3)
++        #expect(denseError < 1e-3)
++        // The GPU bound must still reject an off-by-one window boundary.
++        #expect(wrongWindowError > 1e-2)
+     }
+ 
+     @Test(arguments: [(77, Set([77])), (144, Set([144])), (400, Set([144]))])
+diff --git a/Tests/media/cohere2_frontend.safetensors b/Tests/media/cohere2_frontend.safetensors
+new file mode 100644
+index 0000000..80d5d18
+Binary files /dev/null and b/Tests/media/cohere2_frontend.safetensors differ
+diff --git a/Tests/media/cohere2_precision.safetensors b/Tests/media/cohere2_precision.safetensors
+new file mode 100644
+index 0000000..2737ed3
+Binary files /dev/null and b/Tests/media/cohere2_precision.safetensors differ
